@@ -10,6 +10,8 @@
 ![UI](https://img.shields.io/badge/UI-Material%203-00897B)
 [![Version](https://img.shields.io/badge/Version-1.0.0-E07A2F)](https://github.com/qazedc-abcd/lyrics-book/releases)
 
+网购歌词本太多歌曲不喜欢怎么办？自己~~纯度太高~~听的歌与他人不太一样怎么办？欢迎使用歌词本生成器，自定义生成自己想要的歌词本吧！
+
 跨平台多语言歌词本排版与书籍装订拼版工具（Flutter + Material 3）。支持**中文（含普通话拼音与粤语粤拼）**、**日语（含罗马音与中文译文）**、**英语（含中文译文）** `.lrc` 歌词批量导入，内置**霞鹜新晰黑**字体与离线分页、矢量拼版引擎，无需安装 Python、Word、字体或 Adobe Acrobat，一键生成可直接双面打印装订或送印的**纯矢量 PDF**。
 
 ---
@@ -39,6 +41,8 @@
 ## 下载与运行
 
 前往 [Releases](https://github.com/qazedc-abcd/lyrics-book/releases) 页面下载对应平台的发布包：
+
+**推荐使用桌面端（Windows、Linux）以获得最佳的操作体验。**
 
 | 平台 | 发布文件 | 运行与环境说明 |
 | --- | --- | --- |
