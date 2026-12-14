@@ -97,6 +97,16 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 
+# Linux 桌面图标：256×256 PNG 打包进 data/，运行时由 runner 通过可执行文件路径解析。
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../assets/icon/app_icon_256.png"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" RENAME "lyrics_book.png"
+  COMPONENT Runtime)
+
+# 桌面入口参考文件（默认不自动安装，随 bundle 一起分发便于手动注册）。
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/lyrics-book.desktop"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 

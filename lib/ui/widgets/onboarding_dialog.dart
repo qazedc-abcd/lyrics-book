@@ -198,6 +198,26 @@ class _OnboardingDialogState extends State<OnboardingDialog> {
                   ),
                 ],
               ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  key: const ValueKey('onboarding-about'),
+                  children: <Widget>[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Image.asset(
+                        'assets/icon/app_icon_256.png',
+                        width: 28,
+                        height: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Lyrics Book · GPL-3.0-only', style: small),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

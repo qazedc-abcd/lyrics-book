@@ -23,6 +23,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -30,8 +31,28 @@ flutter:
   assets:
     - assets/fonts/
     - assets/js/
+    - assets/icon/app_icon_256.png
 
   fonts:
     - family: LXGWNeoXiHei
       fonts:
         - asset: assets/fonts/LXGWNeoXiHei.ttf
+
+# 全平台应用图标：dart run flutter_launcher_icons
+# 源图与透明前景见 assets/icon/（由 tool/generate_icons.py 从原图生成）。
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  min_sdk_android: 24
+  # Android 8+ Adaptive Icon：深墨蓝纯色背景 + 已落在安全区内的透明前景
+  adaptive_icon_background: "#394C6A"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  # iOS 图标不允许透明通道；原图本身不透明，底色沿用深墨蓝
+  remove_alpha_ios: true
+  background_color_ios: "#394C6A"
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256

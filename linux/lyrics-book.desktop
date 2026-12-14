@@ -1,0 +1,18 @@
+# Copyright (C) 2025 qazedc-abcd
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Lyrics Book 桌面入口参考文件（不会自动安装到系统目录）：
+#   1. 把 bundle/data/lyrics_book.png 复制到
+#      ~/.local/share/icons/hicolor/256x256/apps/lyrics_book.png
+#   2. 把本文件复制到 ~/.local/share/applications/lyrics-book.desktop
+#   3. 若 lyrics_book 不在 PATH 中，请把 Exec 改成 bundle 内 lyrics_book 的绝对路径
+#   4. 执行 update-desktop-database ~/.local/share/applications（可选）
+[Desktop Entry]
+Type=Application
+Name=Lyrics Book
+Comment=多语言歌词本排版与装订工具
+Exec=lyrics_book
+Icon=lyrics_book
+Terminal=false
+Categories=Office;Publishing;
+StartupWMClass=com.zccc.lyricsbook

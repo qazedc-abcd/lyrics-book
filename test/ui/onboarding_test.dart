@@ -28,6 +28,9 @@ void main() {
     expect(find.text('开始使用'), findsOneWidget);
     expect(find.text('载入示例歌词体验'), findsOneWidget);
     expect(find.textContaining('163MusicLyrics'), findsWidgets);
+    // 简洁的关于行：小图标 + 许可证标识，不堆放大图。
+    expect(find.byKey(const ValueKey('onboarding-about')), findsOneWidget);
+    expect(find.text('Lyrics Book · GPL-3.0-only'), findsOneWidget);
 
     final checkbox = tester.widget<Checkbox>(
       find.byKey(const ValueKey('onboarding-dont-show-checkbox')),
