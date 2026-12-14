@@ -8,15 +8,17 @@ import '../../core/export/browser_locator.dart';
 import '../../core/export/book_exporter.dart';
 import '../../core/imposition/imposition_guidance.dart';
 import '../../core/imposition/imposition_options.dart';
+import '../../core/imposition/imposition_plan.dart';
 import '../app_state.dart';
 import '../widgets/binding_legend.dart';
 import '../widgets/common.dart';
 
-/// 装订与导出：拼版/直出开关、装订参数、爬移开关与提示、导出与结果摘要、浏览器设置。
+/// 装订与导出：拼版/直出开关、装订方式选择、翻面与落位图例、爬移开关、导出与结果摘要、浏览器设置。
 class ExportPage extends StatelessWidget {
   const ExportPage({super.key, this.showLegend = false});
 
-  /// 窄屏没有右侧预览区时，把装订图例内嵌到页面里。
+  /// 窄屏（< 840dp）为 true：落位图与精简汇总内嵌在装订卡片里，
+  /// 导出按钮、摘要与分享入口改由底部固定操作栏承担。
   final bool showLegend;
 
   @override
@@ -26,6 +28,8 @@ class ExportPage extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final small = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final plan = state.buildPlan();
+    final legendData = BindingLegendData.fromPlan(plan);
+    final narrow = showLegend;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -98,85 +102,28 @@ class ExportPage extends StatelessWidget {
           if (!state.impositionEnabled)
             _DirectModeCard(state: state)
           else ...<Widget>[
-            _ImpositionSettingsCard(state: state),
-            if (showLegend) ...<Widget>[
-              const SizedBox(height: 12),
-              BindingLegend(
-                data: BindingLegendData.fromPlan(plan),
-                onModeSelected: state.setBindingMode,
-              ),
-            ],
+            _BindingSettingsCard(
+              state: state,
+              data: legendData,
+              narrow: narrow,
+            ),
+            const SizedBox(height: 12),
+            // 爬移补偿下沉到落位图例之后，作为进阶可选卡片（默认关闭、说明折叠）。
+            _CreepSettingsCard(state: state),
           ],
-          const SizedBox(height: 12),
 
           // ---- 导出与结果摘要 ----
-          PaperCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const SectionHeader(
-                  icon: Icons.picture_as_pdf_outlined,
-                  title: '导出 PDF',
-                  subtitle: '先阶段一生成逻辑单页 PDF，需要时再走阶段二矢量拼版',
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    FilledButton.icon(
-                      key: const ValueKey('export-pdf-button'),
-                      onPressed: state.busy || !state.exportSupported
-                          ? null
-                          : state.exportPdf,
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                      label: Text(state.busy ? '正在导出…' : '导出 PDF'),
-                    ),
-                    if (state.busy)
-                      const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    Text(
-                      state.impositionEnabled
-                          ? '纸张 ${plan.sheetCount} 张 · 补白 ${plan.blankPageCount} 页'
-                          : '单页 ${state.estimatedLogicalPageCount} 页',
-                      style: small,
-                    ),
-                  ],
-                ),
-                if (state.statusMessage != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text(
-                    state.statusMessage!,
-                    key: const ValueKey('export-status-text'),
-                    style: small,
-                  ),
-                ],
-                if (state.errorMessage != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text(
-                    state.errorMessage!,
-                    key: const ValueKey('export-error-text'),
-                    style: textTheme.bodySmall?.copyWith(color: scheme.error),
-                  ),
-                ],
-                if (state.lastExport != null) ...<Widget>[
-                  const SizedBox(height: 10),
-                  _ExportResultSummary(
-                    result: state.lastExport!,
-                    path: state.lastExportPath,
-                    onOpenDirectory: state.openExportDirectory,
-                    showOpenDirectory: !state.mobilePlatform,
-                    showShare: state.mobilePlatform,
-                    onShare: state.shareLastExport,
-                  ),
-                ],
-              ],
-            ),
-          ),
+          if (narrow) ...<Widget>[
+            if (state.statusMessage != null ||
+                state.errorMessage != null ||
+                state.lastExport != null) ...<Widget>[
+              const SizedBox(height: 12),
+              _NarrowExportFeedback(state: state),
+            ],
+          ] else ...<Widget>[
+            const SizedBox(height: 12),
+            _ExportCard(state: state, plan: plan),
+          ],
           const SizedBox(height: 12),
 
           // ---- 浏览器设置（仅桌面端：导出通过无头浏览器） ----
@@ -185,6 +132,73 @@ class ExportPage extends StatelessWidget {
               customPath: state.customBrowserPath,
               onChanged: state.setCustomBrowserPath,
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 窄屏固定底部操作栏：位于 NavigationBar 上方，1px 顶边框、无阴影，
+/// 导出按钮、简短页数/纸张摘要与导出后的分享入口始终可见。
+class ExportActionBar extends StatelessWidget {
+  const ExportActionBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final small = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final plan = state.buildPlan();
+    final paperLabel = BindingLegendData.fromPlan(plan).sheetLabel;
+    final summary = state.impositionEnabled
+        ? '需 ${plan.sheetCount} 张 $paperLabel · 补白 ${plan.blankPageCount} 页 · 预估 ${plan.logicalPageCount} 页'
+        : '单页 · 预估 ${state.estimatedLogicalPageCount} 页';
+
+    return Container(
+      key: const ValueKey('export-action-bar'),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            summary,
+            key: const ValueKey('export-action-summary'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: small,
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: <Widget>[
+              if (state.lastExport != null) ...<Widget>[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('share-export-button'),
+                    onPressed: state.shareLastExport,
+                    icon: const Icon(Icons.share_outlined, size: 18),
+                    label: const Text('分享 PDF'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: FilledButton.icon(
+                  key: const ValueKey('export-pdf-button'),
+                  onPressed: state.busy || !state.exportSupported
+                      ? null
+                      : state.exportPdf,
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: Text(state.busy ? '正在导出…' : '导出 PDF'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -253,59 +267,36 @@ class _DirectModeCard extends StatelessWidget {
   }
 }
 
-class _ImpositionSettingsCard extends StatelessWidget {
-  const _ImpositionSettingsCard({required this.state});
+/// 装订方式（4 格唯一选择器）+ 当前模式专属项 + 翻面方式，
+/// 窄屏下紧跟第 1 张纸落位图与精简汇总。
+class _BindingSettingsCard extends StatelessWidget {
+  const _BindingSettingsCard({
+    required this.state,
+    required this.data,
+    required this.narrow,
+  });
 
   final AppState state;
+  final BindingLegendData data;
+  final bool narrow;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final small = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final mode = state.bindingMode;
 
     return PaperCard(
+      padding: const EdgeInsets.all(12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const SectionHeader(
-            icon: Icons.layers_outlined,
-            title: '装订设置',
-            subtitle: '选择装订方式、翻面方式与爬移补偿',
-          ),
-          const SizedBox(height: 12),
-          _LabeledRow(
-            label: '装订方式',
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SegmentedButton<BindingMode>(
-                key: const ValueKey('binding-mode-segment'),
-                showSelectedIcon: false,
-                segments: <ButtonSegment<BindingMode>>[
-                  for (final m in const <BindingMode>[
-                    BindingMode.saddleStitch,
-                    BindingMode.signatureBooklet,
-                    BindingMode.cutAndStack,
-                    BindingMode.frenchFoldSingleSided,
-                  ])
-                    ButtonSegment<BindingMode>(
-                      value: m,
-                      label: Text(switch (m) {
-                        BindingMode.saddleStitch => '骑马钉',
-                        BindingMode.signatureBooklet => '分帖锁线',
-                        BindingMode.cutAndStack => '中裁叠放',
-                        BindingMode.frenchFoldSingleSided => '单面折页',
-                        BindingMode.directPages => '直出',
-                      }),
-                    ),
-                ],
-                selected: <BindingMode>{mode},
-                onSelectionChanged: (selected) =>
-                    state.setBindingMode(selected.first),
-              ),
-            ),
-          ),
+          const SectionHeader(icon: Icons.layers_outlined, title: '装订方式'),
+          const SizedBox(height: 8),
+          BindingModeSelector(data: data, onModeSelected: state.setBindingMode),
+          const SizedBox(height: 8),
+          Divider(height: 1, color: scheme.outlineVariant),
+          const SizedBox(height: 8),
           if (mode == BindingMode.signatureBooklet)
             _LabeledRow(
               label: '每帖页数',
@@ -350,37 +341,12 @@ class _ImpositionSettingsCard extends StatelessWidget {
                   state.setFlipMode(selected.first),
             ),
           ),
-          Divider(height: 20, color: scheme.outlineVariant),
-          ToggleRow(
-            key: const ValueKey('creep-compensation-switch'),
-            title: CreepGuidance.label,
-            subtitle: CreepGuidance.summary,
-            value: state.creep.enabled,
-            onChanged: state.setCreepEnabled,
-          ),
-          if (state.creep.enabled)
-            LabeledSlider(
-              key: const ValueKey('creep-weight-slider'),
-              label: '纸张克重 (g/m²)',
-              value: state.creep.paperWeightGsm,
-              min: 60,
-              max: 160,
-              divisions: 20,
-              valueFormatter: (v) => '${v.toStringAsFixed(0)} g',
-              onChanged: state.setCreepPaperWeight,
-            ),
-          Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 2),
-            child: Text(CreepGuidance.thicknessText(state.creep), style: small),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(CreepGuidance.homeHint, style: small),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(CreepGuidance.vendorHint, style: small),
-          ),
+          if (narrow) ...<Widget>[
+            const SizedBox(height: 2),
+            BindingSheetPlacement(data: data),
+            const SizedBox(height: 6),
+            BindingSummaryText(data: data),
+          ],
           if (state.showsSaddleReminder) ...<Widget>[
             const SizedBox(height: 6),
             Row(
@@ -409,6 +375,88 @@ class _ImpositionSettingsCard extends StatelessWidget {
   }
 }
 
+/// 爬移补偿进阶卡片：默认只显示标题、开关与一句简短副标题；
+/// 完整说明收进默认折叠的「查看说明」区域，克重滑块仅在开启时出现。
+class _CreepSettingsCard extends StatefulWidget {
+  const _CreepSettingsCard({required this.state});
+
+  final AppState state;
+
+  @override
+  State<_CreepSettingsCard> createState() => _CreepSettingsCardState();
+}
+
+class _CreepSettingsCardState extends State<_CreepSettingsCard> {
+  bool _showGuidance = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final small = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final creep = state.creep;
+
+    return PaperCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ToggleRow(
+            key: const ValueKey('creep-compensation-switch'),
+            title: CreepGuidance.label,
+            subtitle: CreepGuidance.shortHint(creep),
+            value: creep.enabled,
+            onChanged: state.setCreepEnabled,
+          ),
+          if (creep.enabled) ...<Widget>[
+            const SizedBox(height: 4),
+            LabeledSlider(
+              key: const ValueKey('creep-weight-slider'),
+              label: '纸张克重 (g/m²)',
+              value: creep.paperWeightGsm,
+              min: 60,
+              max: 160,
+              divisions: 20,
+              valueFormatter: (v) => '${v.toStringAsFixed(0)} g',
+              onChanged: state.setCreepPaperWeight,
+            ),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('creep-guidance-toggle'),
+              onPressed: () => setState(() => _showGuidance = !_showGuidance),
+              icon: Icon(
+                _showGuidance
+                    ? Icons.expand_less_outlined
+                    : Icons.expand_more_outlined,
+                size: 18,
+              ),
+              label: Text(_showGuidance ? '收起说明' : '查看说明'),
+            ),
+          ),
+          if (_showGuidance)
+            Padding(
+              key: const ValueKey('creep-guidance-details'),
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(CreepGuidance.summary, style: small),
+                  const SizedBox(height: 6),
+                  Text(CreepGuidance.homeHint, style: small),
+                  const SizedBox(height: 6),
+                  Text(CreepGuidance.vendorHint, style: small),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LabeledRow extends StatelessWidget {
   const _LabeledRow({required this.label, required this.child});
 
@@ -418,7 +466,7 @@ class _LabeledRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: <Widget>[
           SizedBox(
@@ -426,6 +474,136 @@ class _LabeledRow extends StatelessWidget {
             child: Text(label, style: Theme.of(context).textTheme.bodySmall),
           ),
           Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// 窄屏滚动区的导出反馈：状态、错误与结果摘要（按钮和分享在底部固定栏）。
+class _NarrowExportFeedback extends StatelessWidget {
+  const _NarrowExportFeedback({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final small = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    return PaperCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (state.statusMessage != null)
+            Text(
+              state.statusMessage!,
+              key: const ValueKey('export-status-text'),
+              style: small,
+            ),
+          if (state.errorMessage != null) ...<Widget>[
+            if (state.statusMessage != null) const SizedBox(height: 6),
+            Text(
+              state.errorMessage!,
+              key: const ValueKey('export-error-text'),
+              style: textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+          ],
+          if (state.lastExport != null) ...<Widget>[
+            if (state.statusMessage != null || state.errorMessage != null)
+              const SizedBox(height: 8),
+            _ExportResultSummary(
+              result: state.lastExport!,
+              path: state.lastExportPath,
+              onOpenDirectory: state.openExportDirectory,
+              showOpenDirectory: false,
+              showShare: false,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 宽屏（以及平板横屏）的导出卡片：按钮、摘要、状态与结果。
+class _ExportCard extends StatelessWidget {
+  const _ExportCard({required this.state, required this.plan});
+
+  final AppState state;
+  final ImpositionPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final small = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+
+    return PaperCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const SectionHeader(
+            icon: Icons.picture_as_pdf_outlined,
+            title: '导出 PDF',
+            subtitle: '先阶段一生成逻辑单页 PDF，需要时再走阶段二矢量拼版',
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              FilledButton.icon(
+                key: const ValueKey('export-pdf-button'),
+                onPressed: state.busy || !state.exportSupported
+                    ? null
+                    : state.exportPdf,
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: Text(state.busy ? '正在导出…' : '导出 PDF'),
+              ),
+              if (state.busy)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              Text(
+                state.impositionEnabled
+                    ? '纸张 ${plan.sheetCount} 张 · 补白 ${plan.blankPageCount} 页'
+                    : '单页 ${state.estimatedLogicalPageCount} 页',
+                style: small,
+              ),
+            ],
+          ),
+          if (state.statusMessage != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              state.statusMessage!,
+              key: const ValueKey('export-status-text'),
+              style: small,
+            ),
+          ],
+          if (state.errorMessage != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              state.errorMessage!,
+              key: const ValueKey('export-error-text'),
+              style: textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+          ],
+          if (state.lastExport != null) ...<Widget>[
+            const SizedBox(height: 10),
+            _ExportResultSummary(
+              result: state.lastExport!,
+              path: state.lastExportPath,
+              onOpenDirectory: state.openExportDirectory,
+              showOpenDirectory: !state.mobilePlatform,
+              showShare: state.mobilePlatform,
+              onShare: state.shareLastExport,
+            ),
+          ],
         ],
       ),
     );

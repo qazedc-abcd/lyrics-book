@@ -24,8 +24,7 @@ class CreepGuidance {
       '不需要切书口时开着没有意义。';
 
   /// 家庭打印场景提示。
-  static const String homeHint =
-      '在家打印、不裁书口就保持关闭；等成品要切齐书口（修边）时再打开。';
+  static const String homeHint = '在家打印、不裁书口就保持关闭；等成品要切齐书口（修边）时再打开。';
 
   /// 印厂协作场景提示。
   static const String vendorHint =
@@ -33,14 +32,20 @@ class CreepGuidance {
       '多数情况下直接发 A5 单页 PDF 让对方拼版更合适，能少一轮返工确认。';
 
   /// 汇总给界面的长提示（`summary + 两条场景提示`）。
-  static String get detail =>
-      '$summary\n\n$homeHint\n\n$vendorHint';
+  static String get detail => '$summary\n\n$homeHint\n\n$vendorHint';
 
   /// 当前参数的纸厚展示，例如 `约 0.10 mm / 张（80g）`。
   static String thicknessText(CreepOptions creep) {
     final thickness = creep.sheetThicknessMm;
     final gsm = creep.paperWeightGsm.toStringAsFixed(0);
     return '约 ${thickness.toStringAsFixed(2)} mm / 张（${gsm}g）';
+  }
+
+  /// 卡片折叠时的简短副标题，例如 `约 0.10 mm/张（80g），仅需切齐书口时开启`。
+  static String shortHint(CreepOptions creep) {
+    final thickness = creep.sheetThicknessMm;
+    final gsm = creep.paperWeightGsm.toStringAsFixed(0);
+    return '约 ${thickness.toStringAsFixed(2)} mm/张（${gsm}g），仅需切齐书口时开启';
   }
 
   /// 生成一个默认关闭、指定克重的爬移参数（界面初始化用）。

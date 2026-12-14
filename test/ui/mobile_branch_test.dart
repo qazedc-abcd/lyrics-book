@@ -160,7 +160,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(h.save.payloads.length, 1);
-    expect(find.byKey(const ValueKey('open-export-directory-button')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('open-export-directory-button')),
+      findsNothing,
+    );
     final shareButton = find.byKey(const ValueKey('share-export-button'));
     expect(shareButton, findsOneWidget);
 
@@ -173,6 +176,31 @@ void main() {
     expect(h.share.payloads.single, same(h.save.payloads.single));
     expect(h.share.names.single, endsWith('.pdf'));
     expect(find.textContaining('分享 PDF'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('移动端歌曲管理：隐藏导入文件夹按钮，保留导入 .lrc / 排序 / 元数据过滤词', (tester) async {
+    final h = buildHarness(mobilePlatform: true);
+    await pumpBookApp(tester, h.state, size: const Size(390, 844));
+
+    expect(find.byKey(const ValueKey('import-files-button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sort-menu')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('metadata-filter-button')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('import-folder-button')), findsNothing);
+    // 空态里的「选择文件夹」同样隐藏，避免调用不支持 SAF 遍历的入口。
+    expect(find.text('选择文件夹'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('桌面端歌曲管理保留导入文件夹按钮', (tester) async {
+    final h = buildHarness();
+    await pumpBookApp(tester, h.state, size: const Size(1280, 800));
+
+    expect(find.byKey(const ValueKey('import-folder-button')), findsOneWidget);
+    expect(find.text('选择文件夹'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

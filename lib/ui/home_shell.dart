@@ -153,21 +153,30 @@ class _NarrowShell extends StatelessWidget {
         ],
       ),
       body: SafeArea(child: _tabPage(state, showLegend: true)),
-      bottomNavigationBar: NavigationBar(
-        key: const ValueKey('navigation-bar'),
-        backgroundColor: scheme.surface,
-        selectedIndex: state.tab.index,
-        onDestinationSelected: (index) =>
-            state.selectTab(ActiveTab.values[index]),
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.library_music_outlined),
-            label: '歌曲管理',
-          ),
-          NavigationDestination(icon: Icon(Icons.tune_outlined), label: '排版样式'),
-          NavigationDestination(
-            icon: Icon(Icons.print_outlined),
-            label: '装订与导出',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (state.tab == ActiveTab.export) const ExportActionBar(),
+          NavigationBar(
+            key: const ValueKey('navigation-bar'),
+            backgroundColor: scheme.surface,
+            selectedIndex: state.tab.index,
+            onDestinationSelected: (index) =>
+                state.selectTab(ActiveTab.values[index]),
+            destinations: const <NavigationDestination>[
+              NavigationDestination(
+                icon: Icon(Icons.library_music_outlined),
+                label: '歌曲管理',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.tune_outlined),
+                label: '排版样式',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.print_outlined),
+                label: '装订与导出',
+              ),
+            ],
           ),
         ],
       ),
@@ -301,9 +310,8 @@ class _PreviewPanel extends StatelessWidget {
           child: state.tab == ActiveTab.export
               ? SingleChildScrollView(
                   padding: const EdgeInsets.all(12),
-                  child: BindingLegend(
+                  child: BindingPreviewPanel(
                     data: BindingLegendData.fromPlan(state.buildPlan()),
-                    onModeSelected: state.setBindingMode,
                   ),
                 )
               : _SongPreviewPane(state: state),

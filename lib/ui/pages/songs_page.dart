@@ -46,14 +46,15 @@ class SongsPage extends StatelessWidget {
                 icon: const Icon(Icons.folder_open_outlined, size: 18),
                 label: const Text('导入 .lrc'),
               ),
-              OutlinedButton.icon(
-                key: const ValueKey('import-folder-button'),
-                onPressed: state.busy
-                    ? null
-                    : () => state.importFromPicker(directory: true),
-                icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-                label: const Text('导入文件夹'),
-              ),
+              if (!state.mobilePlatform)
+                OutlinedButton.icon(
+                  key: const ValueKey('import-folder-button'),
+                  onPressed: state.busy
+                      ? null
+                      : () => state.importFromPicker(directory: true),
+                  icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                  label: const Text('导入文件夹'),
+                ),
               PopupMenuButton<String>(
                 key: const ValueKey('sort-menu'),
                 tooltip: '排序',
@@ -215,6 +216,7 @@ class _EmptySongs extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final state = context.read<AppState>();
     final muted = textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final folderImport = !state.mobilePlatform;
 
     Widget stepLine(String number, String text) {
       return Padding(
@@ -256,14 +258,17 @@ class _EmptySongs extends StatelessWidget {
               Text(
                 desktopDragDrop
                     ? '批量选择 .lrc 文件或整个文件夹，也可以直接把文件拖到这里'
-                    : '批量选择 .lrc 文件或整个文件夹',
+                    : (folderImport ? '批量选择 .lrc 文件或整个文件夹' : '批量选择 .lrc 文件'),
                 textAlign: TextAlign.center,
                 style: muted,
               ),
               const SizedBox(height: 14),
               Container(
                 alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: scheme.outlineVariant),
@@ -271,7 +276,10 @@ class _EmptySongs extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    stepLine('1', '准备 .lrc 歌词，可带译文、罗马音与拼音（可用 163MusicLyrics 批量导出）'),
+                    stepLine(
+                      '1',
+                      '准备 .lrc 歌词，可带译文、罗马音与拼音（可用 163MusicLyrics 批量导出）',
+                    ),
                     stepLine('2', '导入后在列表右侧点语言标签手动纠偏，纯音乐默认跳过可恢复'),
                     stepLine('3', '到排版与装订页预览，再导出 A4 骑马钉拼版或 A5 / A4 单页 PDF'),
                   ],
@@ -294,11 +302,15 @@ class _EmptySongs extends StatelessWidget {
                     icon: const Icon(Icons.folder_open_outlined, size: 18),
                     label: const Text('选择文件'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => state.importFromPicker(directory: true),
-                    icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-                    label: const Text('选择文件夹'),
-                  ),
+                  if (folderImport)
+                    OutlinedButton.icon(
+                      onPressed: () => state.importFromPicker(directory: true),
+                      icon: const Icon(
+                        Icons.create_new_folder_outlined,
+                        size: 18,
+                      ),
+                      label: const Text('选择文件夹'),
+                    ),
                 ],
               ),
             ],
