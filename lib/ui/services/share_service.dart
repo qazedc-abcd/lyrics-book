@@ -20,7 +20,7 @@ Future<void> sharePdfWithSystem(String fileName, Uint8List bytes) async {
     ShareParams(
       files: <XFile>[file],
       fileNameOverrides: <String>[fileName],
-      subject: 'Lyrics Book PDF',
+      subject: '歌词本生成器 PDF',
     ),
   );
 }

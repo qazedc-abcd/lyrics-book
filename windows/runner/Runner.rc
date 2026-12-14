@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.zccc.lyricsbook" "\0"
-            VALUE "FileDescription", "Lyrics Book" "\0"
+            VALUE "FileDescription", "歌词本生成器" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "Lyrics Book" "\0"
+            VALUE "InternalName", "歌词本生成器" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2025-2026 qazedc-abcd. GPL-3.0-only." "\0"
             VALUE "OriginalFilename", "lyrics_book.exe" "\0"
-            VALUE "ProductName", "Lyrics Book" "\0"
+            VALUE "ProductName", "歌词本生成器" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

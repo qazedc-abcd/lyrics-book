@@ -48,7 +48,7 @@ class _LyricsBookAppState extends State<LyricsBookApp> {
       value: _state,
       child: Consumer<AppState>(
         builder: (context, state, _) => MaterialApp(
-          title: 'Lyrics Book',
+          title: '歌词本生成器',
           debugShowCheckedModeBanner: false,
           theme: LyricsBookTheme.light(),
           darkTheme: LyricsBookTheme.dark(),

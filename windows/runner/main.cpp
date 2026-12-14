@@ -27,7 +27,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
-  if (!window.Create(L"Lyrics Book", origin, size)) {
+  // Window title: app display name in Unicode escapes (encoding-independent).
+  if (!window.Create(L"\u6b4c\u8bcd\u672c\u751f\u6210\u5668", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

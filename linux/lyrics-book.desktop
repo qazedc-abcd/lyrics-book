@@ -1,7 +1,7 @@
 # Copyright (C) 2025 qazedc-abcd
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# Lyrics Book 桌面入口参考文件（不会自动安装到系统目录）：
+# 歌词本生成器（Lyrics Book）桌面入口参考文件（不会自动安装到系统目录）：
 #   1. 把 bundle/data/lyrics_book.png 复制到
 #      ~/.local/share/icons/hicolor/256x256/apps/lyrics_book.png
 #   2. 把本文件复制到 ~/.local/share/applications/lyrics-book.desktop
@@ -9,7 +9,7 @@
 #   4. 执行 update-desktop-database ~/.local/share/applications（可选）
 [Desktop Entry]
 Type=Application
-Name=Lyrics Book
+Name=歌词本生成器
 Comment=多语言歌词本排版与装订工具
 Exec=lyrics_book
 Icon=lyrics_book

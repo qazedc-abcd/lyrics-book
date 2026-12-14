@@ -213,7 +213,7 @@ class _OnboardingDialogState extends State<OnboardingDialog> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text('Lyrics Book · GPL-3.0-only', style: small),
+                      child: Text('歌词本生成器 · GPL-3.0-only', style: small),
                     ),
                   ],
                 ),
