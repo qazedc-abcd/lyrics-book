@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>`n<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Lyrics Book：只在回环地址上放行明文 HTTP（本地 LocalBookServer 提供 HTML/字体/JS）。 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
