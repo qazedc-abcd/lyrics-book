@@ -1,32 +1,164 @@
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+name: Build
 
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - develop
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.41.5'
 
 jobs:
-  pyinstaller-build-with-windows:
-    runs-on: windows-latest
-    steps:
-      - name: Create Executable
-        uses: sayyid5416/pyinstaller@v1
-        with:
-          python_ver: '3.12'
-          pyinstaller_ver: '==6.15.0'
-          spec: 'lyrics_book_maker.py'
-          requirements: 'requirements.txt'
-          upload_exe_with_name: 'Lyc-Book-Generator (Windows)'
-          options: -F
-
-  pyinstaller-build-with-linux:
+  analyze-and-test:
+    name: Analyze & Test
     runs-on: ubuntu-latest
     steps:
-      - name: Create Executable
-        uses: sayyid5416/pyinstaller@v1
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          python_ver: '3.12'
-          pyinstaller_ver: '==6.15.0'
-          spec: 'lyrics_book_maker.py'
-          requirements: 'requirements.txt'
-          upload_exe_with_name: 'Lyc-Book-Generator (Linux)'
-          options: -F
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test
+
+  build-windows:
+    name: Build Windows (x64 zip)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build Windows release
+        run: flutter build windows --release
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "LyricsBook-Windows-x64.zip" -Force
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LyricsBook-Windows-x64
+          path: LyricsBook-Windows-x64.zip
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux (x64 tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build Linux release
+        run: flutter build linux --release
+      - name: Package tar.gz
+        run: |
+          tar -czf "${GITHUB_WORKSPACE}/LyricsBook-Linux-x64.tar.gz" -C build/linux/x64/release bundle
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LyricsBook-Linux-x64
+          path: LyricsBook-Linux-x64.tar.gz
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build Android APK
+        run: flutter build apk --release
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk LyricsBook-Android.apk
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LyricsBook-Android-apk
+          path: LyricsBook-Android.apk
+          if-no-files-found: error
+
+  build-ios-unsigned-ipa:
+    name: Build iOS (unsigned ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build iOS release (no codesign)
+        run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          cd build/ios/iphoneos
+          rm -rf Payload
+          mkdir Payload
+          cp -R Runner.app Payload/Runner.app
+          zip -r -y "${GITHUB_WORKSPACE}/LyricsBook-iOS-unsigned.ipa" Payload
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LyricsBook-iOS-unsigned-ipa
+          path: LyricsBook-iOS-unsigned.ipa
+          if-no-files-found: error
+
+  release:
+    name: Publish release (v* tag)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - build-windows
+      - build-linux
+      - build-android
+      - build-ios-unsigned-ipa
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

@@ -88,6 +88,18 @@
 链接见：https://github.com/lxgw/LxgwNeoXiHei
 
 Copyright © 2025 qazedc-abcd <qazedc_hello@hotmail.com>
-This work is free. You can redistribute it and/or modify it under the
-terms of the Do What The Fuck You Want To Public License, Version 2,
-as published by Sam Hocevar. See the COPYING file for more details.
+
+## 许可证
+
+本项目以 **GNU General Public License v3.0（SPDX：`GPL-3.0-only`）** 发布。你可以自由使用、修改与再分发本软件，但分发（包括修改版与二进制产物）时必须：
+
+- 一并提供完整对应的源代码（含构建脚本与打包所需资源）；
+- 保留原有版权声明与许可声明，并随附本协议的完整全文；
+- 以同一 GPL-3.0 协议授权衍生作品，不得附加额外限制。
+
+完整协议全文见仓库根目录的 [COPYING](COPYING)，官方文本：<https://www.gnu.org/licenses/gpl-3.0.txt>。
+
+> [!NOTE]
+>
+> 内置的霞鹜新晰黑字体（`assets/fonts/LXGWNeoXiHei.ttf`）版权归原作者所有，按其上游仓库 <https://github.com/lxgw/LxgwNeoXiHei> 声明的 IPA Font License 1.0 分发，不适用本项目的 GPL-3.0 条款；再分发时请保留字体自带的许可信息。
+

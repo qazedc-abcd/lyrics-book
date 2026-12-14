@@ -11,9 +11,9 @@ from docx.enum.section import WD_SECTION
 from docx.oxml.ns import nsdecls
 from docx.oxml import parse_xml
 
-# 全局字体设置
+# 全局字体设置（v2 起字体资源统一放在 assets/fonts，供 Flutter 端与 HTML 模板共用）
 LXGW_FONT_NAME = "霞鹜新晰黑"
-LXGW_FONT_PATH = "fonts/LXGWNeoXiHei.ttf"
+LXGW_FONT_PATH = "assets/fonts/LXGWNeoXiHei.ttf"
 
 
 def set_double_columns(section):
