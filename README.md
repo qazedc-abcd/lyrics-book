@@ -1,93 +1,131 @@
-# lyrics-book
-基于Python-docx自动合成的歌词本，支持中文（含粤语），日语（含中文翻译与罗马音），和英语（含中文翻译）
+# 歌词本生成器（Lyrics Book）
 
-### 前言
+<p align="left">
+  <img src="assets/icon/app_icon_256.png" width="72" height="72" alt="歌词本生成器图标" />
+</p>
 
-网购歌词本太多歌曲不喜欢怎么办？自己~~纯度太高~~听的歌不太与他人一样怎么办？快来试试我耗时4h用deepseek写出来的一键生成歌词本代码罢！
+![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%207.0%2B-38C172)
+![Flutter](https://img.shields.io/badge/Flutter-3.41.5-2F80ED?logo=flutter&logoColor=white)
+[![License](https://img.shields.io/badge/License-GPL--3.0--only-7E57C2)](COPYING)
+![UI](https://img.shields.io/badge/UI-Material%203-00897B)
+[![Version](https://img.shields.io/badge/Version-1.0.0-E07A2F)](https://github.com/qazedc-abcd/lyrics-book/releases)
 
-## 使用
+跨平台多语言歌词本排版与书籍装订拼版工具（Flutter + Material 3）。支持**中文（含普通话拼音与粤语粤拼）**、**日语（含罗马音与中文译文）**、**英语（含中文译文）** `.lrc` 歌词批量导入，内置**霞鹜新晰黑**字体与离线分页、矢量拼版引擎，无需安装 Python、Word、字体或 Adobe Acrobat，一键生成可直接双面打印装订或送印的**纯矢量 PDF**。
 
-本项目为了实现更好的排版，使用[霞鹜新晰黑](https://github.com/lxgw/LxgwNeoXiHei)<sup>1</sup>作为默认排版字体（附fonts文件夹中）**建议**使用前安装本字体以在word中获得更好观赏体验。
+---
 
-### 准备工作
+## 核心特性
 
-使用[163MusicLyrics](https://github.com/jitwxs/163MusicLyrics/releases)下载歌单中歌曲的.lrc文件，并备用
+- **精准多语言 LRC 解析（修复旧版全部已知问题）**
+  - **时间戳聚合配对**：按时间戳（`±20ms` 容差）将同一句的原文、注音（罗马音 / 拼音 / 粤拼）与中文译文归组，支持同行多时间戳（如 `[00:12.00][01:34.00]`）及无重复时间戳启发式兜底，彻底解决旧版固定按行数硬切导致的日英混排错位问题（如《Avid》中纯英文乐句无罗马音的场景）。
+  - **字符分布语言识别 + 手动纠偏**：综合假名、汉字与拉丁字母比例识别日 / 中 / 英歌曲，避免中文歌曲偶现单句假名（如《下等马》中的“すみません”）被误判为日语歌；列表内点击语言标签即可随时手动切换。
+  - **制作人员与纯音乐智能过滤**：自动跳过 ID3 标签及 `作词 / 作曲 / 编曲 / 调教 / 混音 / 母带 / PV / Vocal / Tuning / Mix` 等制作人员行（支持自定义增删过滤关键字）；自动识别纯音乐并汇总至「跳过报告」，可随时一键恢复纳入排版。
+  - **编码自适应**：自动兼容 `UTF-8`、`UTF-8 BOM` 与 `GBK` 编码的 `.lrc` 文件。
 
-当下载外语（特指日语英语，按需打开）![method1.png](https://raw.githubusercontent.com/qazedc-abcd/lyrics-book/refs/heads/main/photos/method1.png)
+- **开箱即用的紧凑纸墨排版**
+  - **内置霞鹜新晰黑**：应用与导出模板均内嵌 `LXGWNeoXiHei.ttf`，无需在系统安装字体即可获得清晰紧凑的中日英混排效果。
+  - **自动双栏目录与不占行微距页码**：基于内置离线 `Paged.js` 自动计算真实页码并生成带引导点线的目录；正文页码以 `6pt` 微距置于底边距外角（奇数页右下、偶数页左下，目录页自动隐藏），不额外挤占正文歌词行数。
+  - **防截断与高度可定制版式**：每组「原词 + 注音 + 译文」自动保持同栏不断裂（`break-inside: avoid`）；支持自由调整页面尺寸（A5 / A4 竖版）、单栏 / 双栏、栏间距、四周边距、奇偶页镜像装订线（Gutter）、各元素字号、行高、纸墨配色预设，以及「每首歌强制新页 / 紧凑连排」「罗马音与日文同行 / 独立成行」。
+  - **实时双预览**：应用内按真实纸张比例实时渲染单页预览；桌面端还可一键调用系统浏览器查看完整 HTML 分页与目录跳转。
 
-### 使用Github Actions的构建
+- **专业书籍装订拼版与厂印直出**
+  - **全离线无损矢量拼版**：内置 `pdf-lib`（通过 PDF Form XObject 嵌入源页），文字与裁切标记全程保持纯矢量，绝不栅格化为位图。
+  - **四种书本装订模式**：支持**骑马钉**（含超页提醒与按纸张克重计算的**爬移补偿 Creep**）、**分帖锁线**、**中裁叠放**、**单面折页（筒子页）**，并适配打印机的**短边翻转**与**长边翻转**（自动完成背面 `180°` 旋转与左右槽位互换）。
+  - **厂印 / 图文店单页直出**：关闭拼版即可按 `1..N` 逻辑顺序直接导出 A5 或 A4 单页 PDF，支持附加 **`3mm` 出血位与四角裁切角线**。
+  - **交互式矢量装订图例**：实时绘制装订结构示意图、第 1 张物理纸正反面落位与翻面方向，并动态计算所需纸张张数与补白页数。
 
-你可以到Github Actions（需要登录）下载构建，或者跟着下文的方法手动运行
+---
 
-你需要下载`Lyc-Book-Generator (平台名)`的压缩包，解压后为对应平台的可一键运行的可执行程序，无需Python基础，无需安装依赖，直接运行即可
+## 下载与运行
 
-#### 对应操作步骤
+前往 [Releases](https://github.com/qazedc-abcd/lyrics-book/releases) 页面下载对应平台的发布包：
 
-1. 前往Actions下载可执行文件，解压缩得到对应平台的软件（例：windows解压应当为`lyrics_book_maker.exe`）
-2. 将准备好的lrc文件，移动到与工具软件同文件夹下的`lrc_files`文件夹中，如果不知道怎么创建，可以先双击运行一次工具，工具会自动生成`lrc_files`
-3. 双击运行工具，等待合成，完成后窗口会自己关闭，打开output以查看.docx文档（输出页面为A5，双栏）
-
-### 从源码运行/使用Release v0.1的7z压缩包运行
-
-1. 作者系统环境：Win10 LTSC x64 （但是应该能装Python的系统都跑得起来吧）
-   Python环境：Python 3.9 64bit
-   因作者~~太懒~~实力不足，以下过程均以Windows环境下运行，并**默认你已经安装了Python pip等一系列工具**
-
-2. 使用前**请先安装依赖**（python-docx lxml）
-    - 使用release的lyrics_book.7z：请在CMD/powershell中执行以下命令```pip install python-docx lxml```
-    - 使用源码：clone本仓库，然后在项目根目录下执行```pip install -r requirements.txt```
-
-
-
-#### 对应操作步骤
-
-1. 下载[releases](https://github.com/qazedc-abcd/lyrics-book/releases)里面的lyrics_book.7z 文件
-2. 将准备好的lrc文件，移动到lrc_files里（release中已包含该软件的7.1版本）
-   当下载外语（特指日语英语，按需打开）![method1.png](https://raw.githubusercontent.com/qazedc-abcd/lyrics-book/refs/heads/main/photos/method1.png)
-3. 打开”合成.bat“，等待合成，完成后窗口会自己关闭，打开output以查看.docx文档（输出页面为A5，双栏）
-
-## 输出文档的微调
-
-哎...deepseek老是不能输出我满意的内容，那我就自己动手！
-
-### 改目录！
-
-把原来的目录删掉了，用word里面自带目录生成器生成了目录，字体大小重新手调成了8
-
-### 加页码！
-
-因为我想省纸，所以这样直接在页脚加会又吧页脚弹出来，占纸。怎么办呢>_<，有啦！导出为PDF，然后使用Adobe Acrobat 再加页码不就行了？所以我真这样做了。www,感觉这样做好蠢，但是我确实只会这样。![2](https://raw.githubusercontent.com/qazedc-abcd/lyrics-book/refs/heads/main/photos/meme-2.jpg)
-
-### 打印方面
-
-使用Adobe Acrobat的打印里面的“小册子功能”，以普通的线装书为思路，设置10页一个PDF文档，最后合并，打印，装订，OK！
-电子稿长这样![2](https://raw.githubusercontent.com/qazedc-abcd/lyrics-book/refs/heads/main/photos/eshow.png)（实体版正在制作中……)
-
-## 后记
+| 平台 | 发布文件 | 运行与环境说明 |
+| --- | --- | --- |
+| **Windows (x64)** | `LyricsBook-Windows-x64-v<版本>.zip` | 免安装便携版，解压后运行 `lyrics_book.exe`。导出 PDF 会自动调用本机 Edge / Chrome / Chromium / Brave 无头模式（Windows 10/11 自带 Microsoft Edge 开箱即用，也可在「装订与导出」页手动指定浏览器路径）。 |
+| **Linux (x64)** | `LyricsBook-Linux-x64-v<版本>.tar.gz` | 解压后运行 `bundle/lyrics_book`（包内附带 `bundle/lyrics-book.desktop` 与 `bundle/data/lyrics_book.png`，可按文件内注释配置系统桌面入口）。导出 PDF 需系统已安装 Chrome / Chromium / Edge / Brave 之一。 |
+| **Android (7.0+)** | `LyricsBook-Android-v<版本>.apk` | 支持 Android 7.0（API 24）及以上设备。通过系统原生 `WebView` 渲染并离线拼版，导出后可直接保存或调用系统分享。 |
 
 > [!NOTE]
->
-> 存在歌词类别的问题。
->
-> 1.如歌曲下等马中存在歌词“如果我下手太重すみません”有日语字符，所以被自动识别成了日语歌，但实际上是中文歌。本歌曲为V家曲（VC）故存在“调教”一说，但该代码只删掉了作词，作曲，没删掉这个。
->
-> 该歌词版权由著作人chilichili所有，此处仅作展示![bug2](https://raw.githubusercontent.com/qazedc-abcd/lyrics-book/refs/heads/main/photos/bug2.png)
->
-> 2.如歌曲Avid中存在日语英语歌词混搭现象，当一句歌词全是英文时没有罗马音，所以这里再次歇菜
->
-> 该歌词版权由著作人澤野弘之所有，此处仅作展示![bug1](https://raw.githubusercontent.com/qazedc-abcd/lyrics-book/refs/heads/main/photos/bug1.png)
+> iOS 工程源码保留在仓库 `ios/` 目录中，当前版本暂缓预编译 `.ipa` 发布，待后续完善原生导出桥接后提供。
 
-孩子没事快高三了想自己哼几首歌玩玩，拿DeepSeek-R1写的，传到github是为了给自己记录步骤免得忘了，有问题大概率页不会修（逃）将就着看看得了（真的）毕竟嘛...
-![毕竟嘛....](https://raw.githubusercontent.com/qazedc-abcd/lyrics-book/refs/heads/main/photos/meme-1.jpg)
+---
 
-最后，我表示对霞鹜新晰黑，163MusicLyrics的作者以及提供全部~~（迫真）~~代码支持的deepseek表示感谢。没有你们的开源精神，开源社区不会走到现在。
+## 快速上手
 
-#### 部分角标注
+首次启动应用会自动弹出简要使用说明，也可点击「载入示例歌词体验」直接预览完整流程。
 
-1.霞鹜新晰黑，一款衍生于「IPAexゴシック」的中文黑体字型，支持中日英多语言，将日本写法的字体改造成了中国大陆规范写法。（我看的顺眼）
-链接见：https://github.com/lxgw/LxgwNeoXiHei
+### 1. 准备 `.lrc` 歌词文件
 
-Copyright © 2025 qazedc-abcd <qazedc_hello@hotmail.com>
+推荐使用 [163MusicLyrics](https://github.com/jitwxs/163MusicLyrics/releases) 批量下载歌单 `.lrc` 文件。若歌单包含日语、英语或需要拼音/粤拼注音，建议将歌词格式设为「交错」，并在输出设置中按需勾选「原文」「原始译文」「音译文」：
+
+<details>
+<summary>查看 163MusicLyrics 导出配置参考截图</summary>
+
+![163MusicLyrics 导出配置参考](photos/method1.png)
+
+</details>
+
+### 2. 导入歌曲与列表微调
+
+- **批量导入**：桌面端可直接把 `.lrc` 文件或文件夹拖入窗口，或点击「导入 .lrc」「导入文件夹」；移动端点击「导入 .lrc」批量选择文件。
+- **排序与语言纠偏**：拖动曲目左侧手柄可自由调序，或使用「按文件名排序 / 按语言排序」；点击曲目右侧的 `日` / `中` / `英` 标签即可手动覆盖自动识别结果。
+- **元数据过滤与纯音乐开关**：点击「元数据过滤词」可增删需要过滤的制作人员行前缀；被自动跳过的纯音乐可在列表右侧开关或「跳过报告」中随时恢复纳入。
+
+### 3. 调整版式、装订并导出 PDF
+
+在「排版样式」页调整分栏、边距、字号与配色后，前往「装订与导出」页选择输出模式：
+
+- **自己打印装订（开启「书本装订拼版」，默认将 A5 逻辑页 2-up 拼至 A4 横向纸张）**：
+
+  | 装订方式 | 适用场景 | 打印与装订方式 |
+  | --- | --- | --- |
+  | **骑马钉**（默认） | 薄本（建议 ≤ 48 页） | A4 双面打印后整叠对折，沿中缝折痕刻度装订；若成品需统一裁切书口，可按纸张克重开启「爬移补偿」 |
+  | **分帖锁线** | 厚歌词本（> 48 页） | 按每帖页数（`8 / 12 / 16 / 20 / 24 / 32` 页，默认 `16` 页即 4 张 A4）分别对折成帖，再摞齐穿线或刷胶 |
+  | **中裁叠放** | 无线胶装 / 活页打孔 / 线圈本 | A4 双面打印后沿中缝裁切虚线一刀切为左右两叠 A5，将左叠直接叠放在右叠上方即全书页码连续 |
+  | **单面折页** | 无双面打印机 / 中式线装 | 仅单面打印，每张 A4 对折使空白面朝内（筒子页），支持切换现代左折口或中式线装右折口 |
+
+  > 双面打印时请让应用内的「翻面方式」（默认**短边翻转**，可选**长边翻转**）与打印机驱动中的双面翻转设置保持一致。
+
+- **交给图文店或印厂（关闭「书本装订拼版」）**：
+  切换为**直出单页模式**，按 `1..N` 逻辑顺序直接输出 A5 或 A4 单页 PDF；若印厂要求出血裁切，可开启「3mm 出血与裁切角线」，并在「排版样式」中按需开启「镜像装订边距」。
+
+---
+
+## 从源码构建
+
+### 环境要求
+
+- Flutter `3.41.x`（Dart SDK `^3.11.3`）
+- 对应目标平台的编译工具链（Windows 需 Visual Studio C++ 桌面开发组件；Linux 需 `clang`、`cmake`、`ninja-build`、`pkg-config`、`libgtk-3-dev`、`liblzma-dev`；Android 需 JDK 17 与 Android SDK）
+
+### 常用命令
+
+```bash
+# 安装依赖
+flutter pub get
+
+# 静态检查与单元测试
+flutter analyze
+flutter test
+
+# 构建各平台 Release 产物
+flutter build windows --release
+flutter build linux --release
+flutter build apk --release
+```
+
+> 仓库根目录下的 `lyrics_book_maker.py` 与 `requirements.txt` 为 v0.1 旧版 `Python-docx` 脚本归档保留，跨平台新版代码位于 `lib/` 与各平台工程目录。
+
+---
+
+## 致谢
+
+- [霞鹜新晰黑 (LXGW Neo XiHei)](https://github.com/lxgw/LxgwNeoXiHei)：衍生于「IPAexゴシック」的开源中日英多语言黑体字型，针对中国大陆规范字形做了细致调整，小字号紧凑排版清晰舒适。
+- [163MusicLyrics](https://github.com/jitwxs/163MusicLyrics)：便捷的歌单 `.lrc` 歌词批量下载工具。
+- [Paged.js](https://pagedjs.org/)、[pdf-lib](https://pdf-lib.js.org/) 与 [pako](https://github.com/nodeca/pako)：提供离线分页目录页码计算与无损矢量 PDF 拼版能力。
+
+Copyright © 2025–2026 qazedc-abcd <96916669+qazedc-abcd@users.noreply.github.com>
 
 ## 许可证
 
@@ -101,5 +139,5 @@ Copyright © 2025 qazedc-abcd <qazedc_hello@hotmail.com>
 
 > [!NOTE]
 >
-> 内置的霞鹜新晰黑字体（`assets/fonts/LXGWNeoXiHei.ttf`）版权归原作者所有，按其上游仓库 <https://github.com/lxgw/LxgwNeoXiHei> 声明的 IPA Font License 1.0 分发，不适用本项目的 GPL-3.0 条款；再分发时请保留字体自带的许可信息。
-
+> - 内置的霞鹜新晰黑字体（`assets/fonts/LXGWNeoXiHei.ttf`）版权归原作者所有，按其上游仓库 <https://github.com/lxgw/LxgwNeoXiHei> 声明的 **IPA Font License 1.0** 分发，不适用本项目的 GPL-3.0 条款；再分发时请保留字体自带的许可信息。
+> - `assets/js/` 目录内置的第三方前端库（`paged.polyfill.js`、`pdf-lib.min.js`、`pako.min.js`）均按各自上游的 **MIT License** 分发。
