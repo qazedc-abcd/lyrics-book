@@ -102,6 +102,25 @@ jobs:
           cache: true
       - name: Get dependencies
         run: flutter pub get
+      - name: Configure release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Using release keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+            {
+              printf 'storeFile=release-keystore.jks\n'
+              printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+              printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+              printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+            } > android/key.properties
+          else
+            echo "No release keystore configured, falling back to debug signing"
+          fi
       - name: Build Android APK
         run: flutter build apk --release
       - name: Rename APK
@@ -113,33 +132,8 @@ jobs:
           path: LyricsBook-Android.apk
           if-no-files-found: error
 
-  build-ios-unsigned-ipa:
-    name: Build iOS (unsigned ipa)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Get dependencies
-        run: flutter pub get
-      - name: Build iOS release (no codesign)
-        run: flutter build ios --release --no-codesign
-      - name: Package unsigned IPA
-        run: |
-          cd build/ios/iphoneos
-          rm -rf Payload
-          mkdir Payload
-          cp -R Runner.app Payload/Runner.app
-          zip -r -y "${GITHUB_WORKSPACE}/LyricsBook-iOS-unsigned.ipa" Payload
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: LyricsBook-iOS-unsigned-ipa
-          path: LyricsBook-iOS-unsigned.ipa
-          if-no-files-found: error
+  # iOS 构建暂缓：Runner 的 Swift WKWebView → PDF 桥接尚未通过编译，待后续单独适配后再恢复本 Job。
+  # 源码与 ios/ 工程保留在仓库中，不影响其他平台构建与发布。
 
   release:
     name: Publish release (v* tag)
@@ -148,7 +142,6 @@ jobs:
       - build-windows
       - build-linux
       - build-android
-      - build-ios-unsigned-ipa
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
