@@ -29,6 +29,15 @@ void main() {
     test('多个标签同行不是单标签行', () {
       expect(LrcBracketTagParser.tryParse('[ti:a][ar:b]'), isNull);
     });
+
+    test('提取并剔除行内嵌标签，保留时间戳', () {
+      const line = '[00:12.00][by:荣6呀]如果我下手太重';
+      final inline = LrcBracketTagParser.extractInline(line);
+      expect(inline.single.key, 'by');
+      expect(inline.single.value, '荣6呀');
+      expect(LrcBracketTagParser.stripInline(line), '[00:12.00]如果我下手太重');
+      expect(LrcBracketTagParser.stripInline('[00:12.00]歌词'), '[00:12.00]歌词');
+    });
   });
 
   group('LrcTagSet', () {
@@ -157,6 +166,144 @@ void main() {
       expect(filter.matchedPrefix('调教：某某P'), '调教');
       expect(filter.matchedPrefix('普通歌词'), isNull);
     });
+
+    test('多角色斜杠与带英文后缀的标签行', () {
+      const samples = <String>[
+        '作曲/编曲/制作人：人形兎',
+        '混音/母带：人形兎',
+        '弦乐编写/监制：胡静成',
+        '制作人 Producer : 王可鑫',
+        '混音师 Mixing Engineer：宫奇Gon',
+        '母带制作 Mastering Engineer：某某',
+        '人声 Vocal Artist：YMIR',
+        '伴唱 Backing Vocal：刘佳诺',
+        'PV制作：艾茯',
+      ];
+      for (final sample in samples) {
+        expect(filter.isCreditLine(sample), isTrue, reason: sample);
+      }
+    });
+
+    test('新增演职员 / 乐器 / 美术关键字', () {
+      const samples = <String>[
+        '歌手：洛天依',
+        '歌手：阿兰·达瓦卓玛',
+        '画师：白茶荼葵',
+        '封面绘制：漠城宿',
+        '题字排版：阿予',
+        '人声编辑：CReifu/星河Clark',
+        '录音师：某某',
+        '录音棚：某某',
+        '混音室：某某',
+        '弦乐演奏：某某',
+        '弦乐指挥：某某',
+        '弦乐团：某某',
+        '笛子：某某',
+        '小提琴：某某',
+        '演唱：JMJ/漆柚',
+        '打击乐：某某',
+        '词曲：某某',
+      ];
+      for (final sample in samples) {
+        expect(filter.isCreditLine(sample), isTrue, reason: sample);
+      }
+    });
+
+    test('带修饰词的角色与英文署名行', () {
+      const samples = <String>[
+        '乐队 Orchestra：国际首席爱乐乐团',
+        '电吉他 Electric Guitar：某某',
+        '电贝司 Electric bass：某某',
+        '架子鼓 Drums：某某',
+        '乐器录音棚 Instrumental Recording Studio：某某',
+        '原唱：某某 \\翻唱：某某',
+        '女声和声 : 某某',
+        '首席小提琴 : 某某',
+        '制作助理 : 某某',
+        '其他录音：某某',
+        '主唱录音棚：某某',
+        '企划：某某',
+        '音源：某某',
+        '总策划 : 某某',
+        '艺人统筹 : 某某',
+        '音乐出品发行公司 : 某某',
+        '宣传 : 某某',
+        '营销推广 : 某某',
+        '童声合唱统筹 : 某某',
+        '音频编辑 : 某某',
+        '制谱 Music Copyist：某某',
+        '曼陀林 : 某某',
+        '项目总监 : 某某',
+        '分轨混音：某某',
+        '作编曲：某某',
+        'Engineered by Hyperbolic Productions',
+        'Acoustic Guitar & Drum recorded by Hyperbolic Productions at YUM music',
+        'Guitar Bass Vocal recorded by Hyperbolic Productions',
+      ];
+      for (final sample in samples) {
+        expect(filter.isCreditLine(sample), isTrue, reason: sample);
+      }
+    });
+
+    test('歌词、歌手提示与英文句子保持不误伤', () {
+      const lyrics = <String>[
+        'Side by side',
+        'I\'m sitting by the window',
+        '词不达意',
+        '继续演奏',
+        '好想听你哼一首小曲',
+        '不让真心被曲解',
+        '时时 为我鼓掌',
+        'Baby watchin\' it burn, send death to isolation',
+        '琵琶声回荡在长街 谁在唱',
+        '我未经你的许可就离开',
+      ];
+      for (final line in lyrics) {
+        expect(filter.isCreditLine(line), isFalse, reason: line);
+      }
+    });
+
+    test('版权 / 授权声明样板行按元数据过滤', () {
+      const samples = <String>[
+        '（未经授权不得翻唱或使用）',
+        '未经著作权人书面许可，不得以任何方式（包括翻唱、翻录等）使用',
+        'All rights reserved.',
+        '版权所有，翻录必究',
+      ];
+      for (final sample in samples) {
+        expect(filter.isCreditLine(sample), isTrue, reason: sample);
+      }
+    });
+
+    test('无冒号职员表行', () {
+      const samples = <String>['编曲/混音 胧', '演唱 洛天依', '调教 周小蚕', '和声 胧', '录音师 某某'];
+      for (final sample in samples) {
+        expect(filter.isCreditLine(sample), isTrue, reason: sample);
+      }
+    });
+
+    test('歌手提示与英文歌词不误伤', () {
+      const lyrics = <String>[
+        '汪：这句话要唱出来',
+        'BY2：不想长大',
+        '合：一起唱',
+        'JMJ：开口就唱',
+        '漆柚：接着唱',
+        'By the way: I still love you',
+        '曲终人散：我们的故事',
+        '鼓声响起的时候：请跟我唱',
+      ];
+      for (final line in lyrics) {
+        expect(filter.isCreditLine(line), isFalse, reason: line);
+      }
+    });
+
+    test('matchedPrefix 返回多角色行命中的关键字', () {
+      expect(filter.matchedPrefix('作曲/编曲/制作人：人形兎'), '作曲');
+      expect(filter.matchedPrefix('混音师 Mixing Engineer：宫奇Gon'), '混音');
+      expect(filter.matchedPrefix('演唱 洛天依'), '演唱');
+      expect(filter.matchedPrefix('By the way: I still love you'), isNull);
+    });
   });
 
   group('InstrumentalDetector 纯音乐', () {
@@ -164,17 +311,11 @@ void main() {
       expect(InstrumentalDetector.isInstrumental('纯音乐，请欣赏'), isTrue);
       expect(InstrumentalDetector.isInstrumental('纯音乐，请您欣赏'), isTrue);
       expect(InstrumentalDetector.isInstrumental('纯音乐,请欣赏'), isTrue);
-      expect(
-        InstrumentalDetector.isInstrumental('此歌曲为没有填词的纯音乐'),
-        isTrue,
-      );
+      expect(InstrumentalDetector.isInstrumental('此歌曲为没有填词的纯音乐'), isTrue);
     });
 
     test('带时间戳的纯音乐占位同样命中', () {
-      expect(
-        InstrumentalDetector.isInstrumental('[00:00.00]纯音乐，请欣赏'),
-        isTrue,
-      );
+      expect(InstrumentalDetector.isInstrumental('[00:00.00]纯音乐，请欣赏'), isTrue);
     });
 
     test('普通歌词不命中', () {
