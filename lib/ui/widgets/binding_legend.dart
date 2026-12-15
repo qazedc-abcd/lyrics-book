@@ -180,6 +180,10 @@ class _ModeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fallback = Theme.of(context).textTheme.bodyMedium?.fontFamilyFallback;
+    final cjk = (fallback != null && fallback.isNotEmpty)
+        ? fallback.first
+        : LyricsBookTheme.defaultCjkFontFamily;
     final border = selected
         ? BorderSide(color: colors.primary, width: 1.6)
         : BorderSide(color: colors.outlineVariant);
@@ -222,8 +226,8 @@ class _ModeOption extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     style: TextStyle(
-                      fontFamilyFallback:
-                          Theme.of(context).textTheme.bodyMedium?.fontFamilyFallback,
+                      fontFamily: cjk,
+                      fontFamilyFallback: fallback,
                       fontSize: 11,
                       height: 1.2,
                       color: selected ? colors.primary : colors.onSurface,

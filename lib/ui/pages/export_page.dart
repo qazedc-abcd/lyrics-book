@@ -60,7 +60,10 @@ class ExportPage extends StatelessWidget {
           ],
           // ---- 顶部显眼开关 ----
           PaperCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: narrow ? 8 : 10,
+            ),
             child: Row(
               children: <Widget>[
                 Icon(
@@ -97,7 +100,7 @@ class ExportPage extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: narrow ? 8 : 12),
 
           if (!state.impositionEnabled)
             _DirectModeCard(state: state)
@@ -287,7 +290,9 @@ class _BindingSettingsCard extends StatelessWidget {
     final mode = state.bindingMode;
 
     return PaperCard(
-      padding: const EdgeInsets.all(12),
+      padding: narrow
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+          : const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

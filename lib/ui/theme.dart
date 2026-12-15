@@ -118,11 +118,13 @@ class LyricsBookTheme {
         selectedLabelTextStyle: TextStyle(
           color: scheme.onSurface,
           fontSize: 12,
+          fontFamily: cjkFontFamily,
           fontFamilyFallback: fallback,
         ),
         unselectedLabelTextStyle: TextStyle(
           color: scheme.onSurfaceVariant,
           fontSize: 12,
+          fontFamily: cjkFontFamily,
           fontFamilyFallback: fallback,
         ),
       ),
@@ -135,6 +137,7 @@ class LyricsBookTheme {
           TextStyle(
             color: scheme.onSurface,
             fontSize: 12,
+            fontFamily: cjkFontFamily,
             fontFamilyFallback: fallback,
           ),
         ),
