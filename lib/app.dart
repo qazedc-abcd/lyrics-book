@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/app_info.dart';
+import 'core/app_licenses.dart';
 import 'ui/app_state.dart';
 import 'ui/home_shell.dart';
 import 'ui/services/app_preferences.dart';
@@ -30,6 +32,7 @@ class _LyricsBookAppState extends State<LyricsBookApp> {
   @override
   void initState() {
     super.initState();
+    AppLicenses.ensureRegistered();
     _ownsState = widget.state == null;
     _state = widget.state ?? AppState(preferences: widget.preferences);
     // 读取「是否已完成首次教程」、主题与自定义浏览器路径；读完后若首次启动会自动弹引导。
@@ -48,10 +51,12 @@ class _LyricsBookAppState extends State<LyricsBookApp> {
       value: _state,
       child: Consumer<AppState>(
         builder: (context, state, _) => MaterialApp(
-          title: '歌词本生成器',
+          title: AppInfo.appName,
           debugShowCheckedModeBanner: false,
-          theme: LyricsBookTheme.light(),
-          darkTheme: LyricsBookTheme.dark(),
+          theme: LyricsBookTheme.light(cjkFontFamily: state.activeFontFamily),
+          darkTheme: LyricsBookTheme.dark(
+            cjkFontFamily: state.activeFontFamily,
+          ),
           themeMode: state.themeMode,
           home: const HomeShell(),
         ),

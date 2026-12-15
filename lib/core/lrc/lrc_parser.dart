@@ -58,7 +58,8 @@ class LrcParseOptions {
     applyOffsetTag: applyOffsetTag ?? this.applyOffsetTag,
     metadataFilter: metadataFilter ?? this.metadataFilter,
     forcedLanguage: forcedLanguage ?? this.forcedLanguage,
-    enableHeuristicPairing: enableHeuristicPairing ?? this.enableHeuristicPairing,
+    enableHeuristicPairing:
+        enableHeuristicPairing ?? this.enableHeuristicPairing,
     heuristicPairingWindow:
         heuristicPairingWindow ?? this.heuristicPairingWindow,
   );
@@ -69,7 +70,8 @@ class LrcParseOptions {
 /// 与旧版 Python 脚本的区别：
 /// * 不再「每 3 行硬切」，改为按时间戳聚合（容差可配置）；
 /// * 语言判定使用字符比例而非「出现即命中」；
-/// * 制作人员 / 元数据行过滤覆盖 V 家曲的「调教」等关键字；
+/// * 制作人员 / 元数据行过滤覆盖 V 家曲的「调教」等关键字，
+///   兼容多角色斜杠写法、带英文后缀的标签、无冒号职员表与时间戳后的内嵌标签；
 /// * 纯音乐曲目在导入报告中单列，可取消跳过；
 /// * 编码容错（UTF-8 / BOM / UTF-16 / GBK）。
 class LrcParser {
@@ -96,12 +98,23 @@ class LrcParser {
     var stats = LyricParseStats(rawLineCount: rawLines.length);
 
     // ---- 第一遍：收集方括号标签（[ti:] / [ar:] / [offset:] …） ----
+    // 整行标签与时间戳后的内嵌标签（如 [00:12.00][by:某某]）都要收集；
+    // 内嵌标签在第二遍会从正文里剔除。
     var tags = const LrcTagSet();
     var tagLineCount = 0;
     for (final rawLine in rawLines) {
       final bracket = LrcBracketTagParser.tryParse(rawLine);
       if (bracket != null) {
         tags = tags.merge(bracket);
+        tagLineCount++;
+        continue;
+      }
+      final inlineTags = LrcBracketTagParser.extractInline(rawLine);
+      if (inlineTags.isEmpty) continue;
+      for (final tag in inlineTags) {
+        tags = tags.merge(tag);
+      }
+      if (LrcBracketTagParser.stripInline(rawLine).trim().isEmpty) {
         tagLineCount++;
       }
     }
@@ -125,7 +138,10 @@ class LrcParser {
         continue; // 标签行已在第一遍处理
       }
 
-      final parsed = LrcTimestampParser.parseLine(rawLine);
+      // 时间戳之后（或之前）夹杂的 [by:xxx] 等内嵌标签不属于歌词正文，
+      // 先剔除再解析时间戳与过滤制作人员行。
+      final cleanedLine = LrcBracketTagParser.stripInline(rawLine).trimLeft();
+      final parsed = LrcTimestampParser.parseLine(cleanedLine);
       final text = parsed.text.trim();
       if (text.isEmpty) {
         continue; // 只有时间戳、没有歌词的行
@@ -145,12 +161,17 @@ class LrcParser {
       }
       for (final stamp in parsed.timestamps) {
         timedLines.add(
-          _TimedLine(time: _applyOffset(stamp, tags), text: text, order: order++),
+          _TimedLine(
+            time: _applyOffset(stamp, tags),
+            text: text,
+            order: order++,
+          ),
         );
       }
     }
 
-    final isInstrumental = instrumentalHits > 0 &&
+    final isInstrumental =
+        instrumentalHits > 0 &&
         (instrumentalContentLines <= 2 ||
             instrumentalHits / instrumentalContentLines >= 0.5);
 
@@ -204,8 +225,9 @@ class LrcParser {
     }
 
     final clusters = _cluster(effectiveLines);
-    final duplicateTimestampCount =
-        clusters.where((cluster) => cluster.length > 1).length;
+    final duplicateTimestampCount = clusters
+        .where((cluster) => cluster.length > 1)
+        .length;
     final maxLinesInGroup = clusters.isEmpty
         ? 0
         : clusters
@@ -283,7 +305,11 @@ class LrcParser {
     String? sourcePath,
   }) {
     final decoded = LrcDecoder.decode(bytes);
-    final song = parse(decoded.text, fileName: fileName, sourcePath: sourcePath);
+    final song = parse(
+      decoded.text,
+      fileName: fileName,
+      sourcePath: sourcePath,
+    );
     final extraWarnings = <String>[
       if (decoded.isLossy)
         '文本编码为 ${decoded.encoding.label}，有 ${decoded.replacementCount} 个字节无法映射',
@@ -460,9 +486,7 @@ class LrcParser {
 
     for (final text in builder.texts) {
       final stats = CharStats.of(text);
-      if (stats.kana == 0 &&
-          stats.latin > 0 &&
-          stats.latin >= stats.hanzi) {
+      if (stats.kana == 0 && stats.latin > 0 && stats.latin >= stats.hanzi) {
         primaryLines.add(text);
       } else if (stats.hasHanzi) {
         translationLines.add(text);
@@ -603,7 +627,11 @@ class LrcParser {
 }
 
 class _TimedLine {
-  const _TimedLine({required this.time, required this.text, required this.order});
+  const _TimedLine({
+    required this.time,
+    required this.text,
+    required this.order,
+  });
 
   final Duration time;
   final String text;
@@ -630,10 +658,7 @@ class _GroupBuilder {
 
   LyricGroup build(List<_TimedLine> lines) {
     final primary = primaries.isEmpty ? texts.first : primaries.first;
-    final extra = <String>[
-      ...primaries.skip(1),
-      ...extras,
-    ];
+    final extra = <String>[...primaries.skip(1), ...extras];
     return LyricGroup(
       timestamp: timestamp,
       primary: primary,

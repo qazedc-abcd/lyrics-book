@@ -201,4 +201,29 @@ void main() {
     }
     expect(find.byType(BindingModeSelector), findsOneWidget);
   });
+
+  testWidgets('360×700 窄屏：切到 IPAexGothic 字体后仍无溢出且首屏可见', (tester) async {
+    final ctx = await openNarrow(tester);
+    ctx.state.setUseOriginalIpaFont(true);
+    await tester.pumpAndSettle();
+    expect(ctx.state.useOriginalIpaFont, isTrue);
+    expect(ctx.state.activeFontFamily, 'IPAexGothic');
+    expect(tester.takeException(), isNull);
+
+    // 装订方式标签显式跟随当前字体，而非仅依赖平台默认主字体。
+    final label = tester.widget<Text>(
+      find.text(BindingMode.saddleStitch.label),
+    );
+    expect(label.style?.fontFamily, 'IPAexGothic');
+
+    final barRect = tester.getRect(
+      find.byKey(const ValueKey('export-action-bar')),
+    );
+    final summary = find.byKey(const ValueKey('binding-legend-summary'));
+    expect(summary, findsOneWidget);
+    expect(
+      tester.getRect(summary).bottom,
+      lessThanOrEqualTo(barRect.top + 0.5),
+    );
+  });
 }

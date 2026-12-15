@@ -1,6 +1,8 @@
 // Copyright (C) 2025 qazedc-abcd
 // SPDX-License-Identifier: GPL-3.0-only
 
+import '../app_info.dart';
+
 /// 歌词本 HTML 版式参数（与 SPEC 第 4 节默认值一致）。
 ///
 /// 所有数值都直接写入 HTML 的 CSS，不依赖任何远程资源。
@@ -18,8 +20,8 @@ class BookLayoutOptions {
     this.gutterMm = 2,
     this.breakEachSong = true,
     this.microPageNumbers = true,
-    this.fontFamily = 'LXGWNeoXiHei',
-    this.fontAssetPath = 'assets/fonts/LXGWNeoXiHei.ttf',
+    this.fontFamily = defaultFontFamily,
+    this.fontAssetPath = defaultFontAssetPath,
     this.baseFontPt = 8,
     this.songTitleFontPt = 9,
     this.tocTitleFontPt = 10,
@@ -92,6 +94,11 @@ class BookLayoutOptions {
 
   /// 行高倍数。
   final double lineHeight;
+
+  static const String defaultFontFamily = AppInfo.defaultFontFamily;
+  static const String defaultFontAssetPath = AppInfo.defaultFontAsset;
+  static const String ipaFontFamily = AppInfo.originalIpaFontFamily;
+  static const String ipaFontAssetPath = AppInfo.originalIpaFontAsset;
 
   static const String defaultTextColor = '#1A1A1A';
   static const String defaultMutedColor = '#646464';
@@ -175,6 +182,12 @@ class BookLayoutOptions {
     mutedColorHex: mutedColorHex ?? this.mutedColorHex,
     translationColorHex: translationColorHex ?? this.translationColorHex,
     lineHeight: lineHeight ?? this.lineHeight,
+  );
+
+  /// 按是否启用原始授权字体 IPAexGothic 切换字体族与字体资源路径。
+  BookLayoutOptions withOriginalIpaFont(bool useOriginal) => copyWith(
+    fontFamily: useOriginal ? ipaFontFamily : defaultFontFamily,
+    fontAssetPath: useOriginal ? ipaFontAssetPath : defaultFontAssetPath,
   );
 
   /// 解析 `#RRGGBB` 为 ARGB 值（解析失败时返回 fallback）。

@@ -1,7 +1,7 @@
 name: lyrics_book
 description: "Lyrics Book - 多语言歌词本排版与装订工具"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.11.3
@@ -31,12 +31,17 @@ flutter:
   assets:
     - assets/fonts/
     - assets/js/
+    - assets/licenses/
+    - assets/icon/app_icon.png
     - assets/icon/app_icon_256.png
 
   fonts:
     - family: LXGWNeoXiHei
       fonts:
         - asset: assets/fonts/LXGWNeoXiHei.ttf
+    - family: IPAexGothic
+      fonts:
+        - asset: assets/fonts/ipaexg.ttf
 
 # 全平台应用图标：dart run flutter_launcher_icons
 # 源图与透明前景见 assets/icon/（由 tool/generate_icons.py 从原图生成）。

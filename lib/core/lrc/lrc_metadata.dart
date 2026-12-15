@@ -32,6 +32,30 @@ class LrcBracketTagParser {
       value: match.group(2)!.trim(),
     );
   }
+
+  /// 行内任意位置的方括号标签（如时间戳后的 `[by:某某]`）。
+  ///
+  /// 键必须以字母开头，因此 `[00:12.00]` 这类时间戳不会被误删。
+  static final RegExp inlinePattern = RegExp(
+    r'\[\s*([A-Za-z][A-Za-z0-9_#-]*)\s*:\s*([^\]]*)\]',
+  );
+
+  /// 提取行内嵌的所有方括号标签（按出现顺序）。
+  static List<LrcBracketTag> extractInline(String line) {
+    final tags = <LrcBracketTag>[];
+    for (final match in inlinePattern.allMatches(line)) {
+      tags.add(
+        LrcBracketTag(
+          key: match.group(1)!.toLowerCase(),
+          value: match.group(2)!.trim(),
+        ),
+      );
+    }
+    return tags;
+  }
+
+  /// 去掉行内嵌的所有方括号标签，时间戳与正文保留。
+  static String stripInline(String line) => line.replaceAll(inlinePattern, '');
 }
 
 /// 收集到的标准标签。
@@ -110,23 +134,24 @@ class LrcTagSet {
 
 /// 制作人员 / 元数据行过滤器。
 ///
-/// 默认关键字来自 SPEC 3.2，可直接命中 V 家曲的「调教：xxx」行
-/// （旧版脚本只删除作词 / 作曲 / 编曲，导致《下等马》把「调教」渲染进正文）。
+/// 默认关键字来自 SPEC 3.2，并扩充了常见演职员 / 乐器 / 美术角色。
+/// 判定不局限于「关键词打头且紧跟冒号」：
+/// * 冒号前是角色标签，任意 `/`、`、`、`&` 等分隔的角色段命中即过滤，
+///   如 `作曲/编曲/制作人：人形兎`、`混音师 Mixing Engineer：宫奇Gon`；
+/// * 无冒号的职员表行（`编曲/混音 胧`、`演唱 洛天依`、`调教 周小蚕`、`和声 胧`）
+///   在角色段全部命中且以空白分隔值时同样过滤；
+/// * 词 / 曲 / 鼓等单字关键字后直接跟汉字时视为普通词语，不误伤；
+/// * `By the way, I still love you` 一类英文句子与「汪：」「合：」这类歌手提示保留。
 class LyricMetadataFilter {
   LyricMetadataFilter({
     Iterable<String> extraPrefixes = const <String>[],
     Iterable<String> removedPrefixes = const <String>[],
-  }) : prefixes = _resolvePrefixes(extraPrefixes, removedPrefixes),
-       _creditPattern = _buildPattern(
-         _resolvePrefixes(extraPrefixes, removedPrefixes),
-       );
+  }) : prefixes = _resolvePrefixes(extraPrefixes, removedPrefixes);
 
   /// 参与匹配的关键字（已按长度降序排列，避免「作曲」被「曲」抢先截断）。
   final List<String> prefixes;
 
-  final RegExp _creditPattern;
-
-  /// 默认关键字（顺序与 SPEC 3.2 一致）。
+  /// 默认关键字：先列 SPEC 3.2 原有清单，再追加演职员 / 乐器 / 美术 / 英文补充。
   static const List<String> defaultPrefixes = <String>[
     '作词',
     '填词',
@@ -168,6 +193,76 @@ class LyricMetadataFilter {
     'Tuning',
     'Illust',
     'by',
+    // ---- 补充：常见演职员 / 乐器 / 美术角色 ----
+    '词曲',
+    '歌手',
+    '演唱',
+    '伴唱',
+    '和音',
+    '人声',
+    '女声',
+    '男声',
+    '主唱',
+    '合唱',
+    '原唱',
+    '翻唱',
+    '演奏',
+    '乐器',
+    '乐队',
+    '制谱',
+    '音源',
+    '制作',
+    '企划',
+    '宣传',
+    '营销',
+    '推广',
+    '编辑',
+    '总监',
+    '后期',
+    '画师',
+    '插画',
+    '封面',
+    '题字',
+    '贝司',
+    '架子鼓',
+    '笛子',
+    '长笛',
+    '小提琴',
+    '中提琴',
+    '大提琴',
+    '曼陀林',
+    '钢琴',
+    '键盘',
+    '合成器',
+    '古筝',
+    '琵琶',
+    '二胡',
+    '打击乐',
+    // ---- 补充：英文角色（大小写不敏感） ----
+    'Producer',
+    'Produced',
+    'Production',
+    'Composer',
+    'Lyricist',
+    'Arranger',
+    'Arranged',
+    'Vocals',
+    'Recorded',
+    'Engineered',
+    'Mixed',
+    'Mastered',
+    'Written',
+    'Performed',
+    'Guitar',
+    'Bass',
+    'Drums',
+    'Strings',
+    'Recording',
+    'Engineer',
+    'Studio',
+    'Artwork',
+    'Design',
+    'Illustration',
   ];
 
   static List<String> _resolvePrefixes(
@@ -175,39 +270,160 @@ class LyricMetadataFilter {
     Iterable<String> removed,
   ) {
     final removedSet = removed.map((item) => item.toLowerCase()).toSet();
-    final result = <String>{
-      ...defaultPrefixes.where((item) => !removedSet.contains(item.toLowerCase())),
-      ...extra,
-    }.where((item) => item.trim().isNotEmpty).toList()
-      ..sort((a, b) => b.length.compareTo(a.length));
+    final result =
+        <String>{
+            ...defaultPrefixes.where(
+              (item) => !removedSet.contains(item.toLowerCase()),
+            ),
+            ...extra,
+          }.where((item) => item.trim().isNotEmpty).toList()
+          ..sort((a, b) => b.length.compareTo(a.length));
     return result;
   }
 
-  static RegExp _buildPattern(List<String> prefixes) {
-    final alternatives = prefixes.map(RegExp.escape).join('|');
-    return RegExp(
-      '^\\s*(?:$alternatives)\\s*[:：]',
-      caseSensitive: false,
-    );
+  static final RegExp _segmentSeparator = RegExp(r'[/、,，&|;；]');
+  static final RegExp _whitespace = RegExp(r'\s');
+  static final RegExp _cjk = RegExp(r'[\u3400-\u9FFF\uF900-\uFAFF]');
+  static final RegExp _cjkOrKana = RegExp(
+    r'[\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]',
+  );
+  static final RegExp _sentenceStop = RegExp(r'[。！？!?；;]');
+  static final RegExp _englishByline = RegExp(
+    r'\b(?:recorded|engineered|mixed|mastered|produced|arranged|performed|conducted)\s+by\b',
+    caseSensitive: false,
+  );
+  static final List<RegExp> _boilerplatePatterns = <RegExp>[
+    RegExp(r'未经.{0,16}(许可|授权).{0,24}(不得|禁止)'),
+    RegExp(r'不得.{0,12}(翻唱|翻录|转载|复制)'),
+    RegExp(r'版权所有'),
+    RegExp(r'all\s+rights\s+reserved', caseSensitive: false),
+  ];
+
+  /// 无冒号角色段允许的常见后缀（录音师 / 录音棚 / 混音室 / 弦乐团 / 弦乐演奏…）。
+  static const Set<String> _roleSuffixes = <String>{
+    '',
+    '师',
+    '棚',
+    '室',
+    '组',
+    '团',
+    '演奏',
+    '指挥',
+    '编写',
+    '编辑',
+    '制作',
+    '演唱',
+  };
+  static const int _maxColonLabelLength = 60;
+
+  /// 该段是否以某个关键字开头；返回命中的关键字（最长优先）。
+  ///
+  /// 两处防误伤：
+  /// * `by` 单独成段才匹配（`By: 某人`），`By the way…` 不命中；
+  /// * 单字中文关键字（词 / 曲 / 鼓）后紧跟中文 / 假名时视为普通词语的一部分
+  ///   （`曲终人散：…`、`鼓声响起的时候：…` 不命中）。
+  String? _keywordAtSegmentStart(String segment) {
+    final trimmed = segment.trim();
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    for (final prefix in prefixes) {
+      final lowerPrefix = prefix.toLowerCase();
+      if (!lower.startsWith(lowerPrefix)) continue;
+      if (lowerPrefix == 'by' && lower != 'by') continue;
+      if (prefix.length == 1 && _cjk.hasMatch(prefix) && trimmed.length > 1) {
+        final next = trimmed.substring(1, 2);
+        if (_cjkOrKana.hasMatch(next)) continue;
+      }
+      return prefix;
+    }
+    return null;
+  }
+
+  static int _firstColonIndex(String line) {
+    final half = line.indexOf(':');
+    final full = line.indexOf('：');
+    if (half < 0) return full;
+    if (full < 0) return half;
+    return half < full ? half : full;
+  }
+
+  /// 冒号规则：
+  /// 1. 冒号前的标签按 `/`、`、`、`&` 等拆段，任一段以关键字开头即命中
+  ///    （`作曲/编曲/制作人：`、`混音师 Mixing Engineer：`）；
+  /// 2. 中文关键字出现在标签任意位置也命中，覆盖带修饰词的角色
+  ///    （`女声和声：`、`首席小提琴：`、`其他录音：`、`作编曲：`、`音频编辑：`）；
+  ///    英文关键字只做段首匹配，避免 `op` / `sp` 等短词误伤英文歌词。
+  String? _matchBeforeColon(String label) {
+    final trimmed = label.trim();
+    if (trimmed.isEmpty || trimmed.length > _maxColonLabelLength) return null;
+    for (final segment in trimmed.split(_segmentSeparator)) {
+      final hit = _keywordAtSegmentStart(segment);
+      if (hit != null) return hit;
+    }
+    final lower = trimmed.toLowerCase();
+    for (final prefix in prefixes) {
+      if (prefix.length < 2 || !_cjk.hasMatch(prefix)) continue;
+      if (lower.contains(prefix.toLowerCase())) return prefix;
+    }
+    return null;
+  }
+
+  /// 无冒号职员表规则：`编曲/混音 胧`、`演唱 洛天依`、`调教 周小蚕`、`和声 胧`。
+  ///
+  /// 首段空白之前是角色段（每段都必须是至少两个字的 CJK 关键字），
+  /// 空白之后是名字；带句末标点或拉丁角色（如 `By`）的行不按此规则处理。
+  String? _matchWithoutColon(String line) {
+    final whitespace = _whitespace.firstMatch(line);
+    if (whitespace == null || whitespace.start == 0) return null;
+    final head = line.substring(0, whitespace.start);
+    final rest = line.substring(whitespace.end).trim();
+    if (rest.isEmpty) return null;
+    if (_sentenceStop.hasMatch(line)) return null;
+    String? firstHit;
+    var hasCjkRole = false;
+    for (final segment in head.split(_segmentSeparator)) {
+      final trimmedSegment = segment.trim();
+      final hit = _keywordAtSegmentStart(trimmedSegment);
+      if (hit == null || hit.length < 2) return null;
+      // 角色段只允许「关键字 + 少量角色后缀」，避免「琵琶声动荡… 谁在唱」
+      // 这类以乐器名开头的歌词行被当成无冒号职员表。
+      final remainder = trimmedSegment.substring(hit.length);
+      if (!_roleSuffixes.contains(remainder)) return null;
+      firstHit ??= hit;
+      if (_cjk.hasMatch(hit)) hasCjkRole = true;
+    }
+    if (firstHit == null || !hasCjkRole) return null;
+    return firstHit;
+  }
+
+  /// 命中时返回关键字，否则返回 null。
+  String? _matchCredit(String text) {
+    final line = text.trim();
+    if (line.isEmpty) return null;
+    // 真方括号标签行由解析器处理，不按歌词制作人员行判断。
+    if (line.startsWith('[')) return null;
+    // 版权 / 授权声明等固定样板行（不是歌词内容）。
+    for (final pattern in _boilerplatePatterns) {
+      if (pattern.hasMatch(line)) return '版权声明';
+    }
+    final colonIndex = _firstColonIndex(line);
+    if (colonIndex >= 0) {
+      if (colonIndex == 0) return null;
+      return _matchBeforeColon(line.substring(0, colonIndex));
+    }
+    // 英文演职员行（无冒号）：`Engineered by …`、`… recorded by …`
+    final hasByKeyword = prefixes.any((p) => p.toLowerCase() == 'by');
+    if (hasByKeyword && _englishByline.hasMatch(line)) return 'by';
+    return _matchWithoutColon(line);
   }
 
   /// 该行是否为制作人员 / 元数据行。
   ///
   /// 判定前请先剥离时间戳，例如 `[00:00.00]调教：某某` 也应当被过滤。
-  bool isCreditLine(String text) => _creditPattern.hasMatch(text);
+  bool isCreditLine(String text) => _matchCredit(text) != null;
 
   /// 该行命中的关键字（未命中返回 null），便于导入报告提示。
-  String? matchedPrefix(String text) {
-    final match = _creditPattern.firstMatch(text);
-    if (match == null) return null;
-    final matched = match.group(0) ?? '';
-    for (final prefix in prefixes) {
-      if (matched.trim().toLowerCase().startsWith(prefix.toLowerCase())) {
-        return prefix;
-      }
-    }
-    return matched.trim();
-  }
+  String? matchedPrefix(String text) => _matchCredit(text);
 }
 
 /// 纯音乐识别。

@@ -82,7 +82,7 @@ class SongPaperPreview extends StatelessWidget {
           );
 
           TextStyle lineStyle(double size, Color color) => TextStyle(
-            fontFamily: 'LXGWNeoXiHei',
+            fontFamily: options.fontFamily,
             fontSize: pt(size),
             height: options.lineHeight,
             color: color,
@@ -241,7 +241,7 @@ class SongPaperPreview extends StatelessWidget {
                       child: Text(
                         '$pageNumber',
                         style: TextStyle(
-                          fontFamily: 'LXGWNeoXiHei',
+                          fontFamily: options.fontFamily,
                           fontSize: pt(6),
                           height: 1,
                           color: _pageNumberColor,

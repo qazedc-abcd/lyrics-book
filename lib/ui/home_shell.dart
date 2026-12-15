@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../core/models/song_lyrics.dart';
 import 'app_state.dart';
+import 'pages/about_page.dart';
 import 'pages/export_page.dart';
 import 'pages/layout_page.dart';
 import 'pages/songs_page.dart';
@@ -86,11 +87,25 @@ class _WideShell extends StatelessWidget {
                   alignment: Alignment.bottomCenter,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: IconButton(
-                      key: const ValueKey('help-button'),
-                      tooltip: '使用说明',
-                      icon: const Icon(Icons.help_outline),
-                      onPressed: () => showOnboardingDialog(context, state),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          IconButton(
+                            key: const ValueKey('help-button'),
+                            tooltip: '使用说明',
+                            icon: const Icon(Icons.help_outline),
+                            onPressed: () =>
+                                showOnboardingDialog(context, state),
+                          ),
+                          IconButton(
+                            key: const ValueKey('about-button'),
+                            tooltip: '关于软件',
+                            icon: const Icon(Icons.info_outline),
+                            onPressed: () => openAboutPage(context),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -148,6 +163,12 @@ class _NarrowShell extends StatelessWidget {
             tooltip: '使用说明',
             icon: const Icon(Icons.help_outline),
             onPressed: () => showOnboardingDialog(context, state),
+          ),
+          IconButton(
+            key: const ValueKey('about-button'),
+            tooltip: '关于软件',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => openAboutPage(context),
           ),
           _ThemeMenu(state: state),
         ],

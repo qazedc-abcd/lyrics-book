@@ -11,10 +11,7 @@ import '../../fixtures/lrc_fixtures.dart';
 void main() {
   group('《下等马》夹具：中文歌夹假名 + V 家元数据', () {
     late final parser = LrcParser();
-    late final song = parser.parse(
-      LrcFixtures.xiadengma,
-      fileName: '下等马.lrc',
-    );
+    late final song = parser.parse(LrcFixtures.xiadengma, fileName: '下等马.lrc');
 
     test('整首判为中文而不是日文', () {
       expect(song.language, SongLanguage.chinese);
@@ -62,7 +59,10 @@ void main() {
       final times = song.groups.map((group) => group.timestamp).toList();
       final sorted = List<Duration>.of(times)..sort();
       expect(times, sorted);
-      expect(song.groups.first.timestamp, const Duration(seconds: 5, milliseconds: 200));
+      expect(
+        song.groups.first.timestamp,
+        const Duration(seconds: 5, milliseconds: 200),
+      );
     });
   });
 
@@ -157,10 +157,7 @@ void main() {
       expect(song.language, SongLanguage.chinese);
       expect(song.groups.length, 2);
       expect(song.groups.first.primary, '如果我下手太重');
-      expect(
-        song.groups.first.pronunciation,
-        'ru guo wo xia shou tai zhong',
-      );
+      expect(song.groups.first.pronunciation, 'ru guo wo xia shou tai zhong');
       expect(song.groups.first.translation, isNull);
     });
 
@@ -311,10 +308,7 @@ void main() {
     });
 
     test('只有标签没有正文', () {
-      final song = LrcParser().parse(
-        '[ti:空]\n[ar:某某]',
-        fileName: 'tags.lrc',
-      );
+      final song = LrcParser().parse('[ti:空]\n[ar:某某]', fileName: 'tags.lrc');
       expect(song.title, '空');
       expect(song.groups, isEmpty);
       expect(song.stats.tagLineCount, 2);
@@ -329,6 +323,98 @@ void main() {
       expect(song.language, SongLanguage.japanese);
       expect(song.groups.length, 11);
       expect(song.detection!.forced, isTrue);
+    });
+  });
+
+  group('漏网制作人员行与内嵌方括号标签', () {
+    final lrc = <String>[
+      '[ti:漏网过滤]',
+      '[00:00.00]作曲/编曲/制作人：人形兎',
+      '[00:00.00]混音/母带：人形兎',
+      '[00:00.00]弦乐编写/监制：胡静成',
+      '[00:00.00]制作人 Producer : 王可鑫',
+      '[00:00.00]混音师 Mixing Engineer：宫奇Gon',
+      '[00:00.00]母带制作 Mastering Engineer：某某',
+      '[00:00.00]人声 Vocal Artist：YMIR',
+      '[00:00.00]伴唱 Backing Vocal：刘佳诺',
+      '[00:00.00]PV制作：艾茯',
+      '[00:00.00]歌手：洛天依',
+      '[00:00.00]画师：白茶荼葵',
+      '[00:00.00]封面绘制：漠城宿',
+      '[00:00.00]题字排版：阿予',
+      '[00:00.00]人声编辑：CReifu/星河Clark',
+      '[00:00.00]录音棚：某某录音棚',
+      '[00:00.00]混音室：某某录音室',
+      '[00:00.00]弦乐演奏：某某',
+      '[00:00.00]弦乐指挥：某某',
+      '[00:00.00]弦乐团：某某',
+      '[00:00.00]笛子：某某',
+      '[00:00.00]小提琴：某某',
+      '[00:00.00]打击乐：某某',
+      '[00:00.00]演唱：JMJ/漆柚',
+      '[00:00.00]编曲/混音 胧',
+      '[00:00.00]演唱 洛天依',
+      '[00:00.00]调教 周小蚕',
+      '[00:00.00]和声 胧',
+      '[00:00.00]录音师 某某',
+      '[00:00.00][by:荣6呀]',
+      '[00:01.00]如果我下手太重すみません',
+      '[00:02.00]汪：这句要唱出来',
+      '[00:03.00]录音师：某某[by:荣6呀]',
+      '[00:04.00][by:荣6呀]如果我下手太重すみません',
+      '[by:荣6呀][00:05.00]我是不是该收敛一点',
+    ].join('\n');
+
+    final parser = LrcParser(
+      options: const LrcParseOptions(forcedLanguage: SongLanguage.chinese),
+    );
+
+    test('制作人员行全部被过滤且不误伤歌手提示', () {
+      final song = parser.parse(lrc, fileName: '漏网过滤.lrc');
+      expect(song.stats.creditLineCount, 29);
+      expect(song.groups.map((group) => group.primary).toList(), <String>[
+        '如果我下手太重すみません',
+        '汪：这句要唱出来',
+        '如果我下手太重すみません',
+        '我是不是该收敛一点',
+      ]);
+      final visible = song.groups.expand((group) => group.allLines).join('\n');
+      for (final leaked in <String>[
+        '人形兎',
+        '胡静成',
+        '王可鑫',
+        '宫奇Gon',
+        'YMIR',
+        '刘佳诺',
+        '艾茯',
+        '洛天依',
+        '白茶荼葵',
+        '漠城宿',
+        '阿予',
+        'CReifu',
+        '录音棚',
+        '录音师',
+        '混音室',
+        '弦乐',
+        '笛子',
+        '小提琴',
+        '打击乐',
+        '调教',
+        '和声 胧',
+        '[by',
+        '荣6呀',
+      ]) {
+        expect(visible.contains(leaked), isFalse, reason: leaked);
+      }
+    });
+
+    test('时间戳后的内嵌标签被剔除且不产生空歌词组', () {
+      final song = parser.parse(lrc, fileName: '漏网过滤.lrc');
+      expect(song.groups.length, 4);
+      expect(
+        song.groups.map((group) => group.timestamp.inSeconds).toList(),
+        <int>[1, 2, 4, 5],
+      );
     });
   });
 

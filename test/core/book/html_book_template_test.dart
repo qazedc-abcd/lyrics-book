@@ -356,4 +356,40 @@ void main() {
       expect(html, isNot(contains('调教')));
     });
   });
+
+  group('原始 IPAexGothic 字体切换', () {
+    test('withOriginalIpaFont 在霞鹜新晰黑与 IPAexGothic 之间双向切换', () {
+      const base = BookLayoutOptions();
+      expect(base.fontFamily, 'LXGWNeoXiHei');
+      expect(base.fontAssetPath, 'assets/fonts/LXGWNeoXiHei.ttf');
+
+      final ipa = base.withOriginalIpaFont(true);
+      expect(ipa.fontFamily, 'IPAexGothic');
+      expect(ipa.fontAssetPath, 'assets/fonts/ipaexg.ttf');
+
+      final restored = ipa.withOriginalIpaFont(false);
+      expect(restored.fontFamily, 'LXGWNeoXiHei');
+      expect(restored.fontAssetPath, 'assets/fonts/LXGWNeoXiHei.ttf');
+    });
+
+    test('启用原始字体后 HTML @font-face、正文、页码与字体预加载均指向 ipaexg.ttf', () {
+      final ipaTemplate = HtmlBookTemplate(
+        options: const BookLayoutOptions().withOriginalIpaFont(true),
+      );
+      final ipaHtml = ipaTemplate.build(
+        songs: songs,
+        assetBaseUrl: 'http://127.0.0.1:43210',
+      );
+      expect(ipaHtml, contains('font-family: "IPAexGothic"'));
+      expect(
+        ipaHtml,
+        contains(
+          'url("http://127.0.0.1:43210/assets/fonts/ipaexg.ttf") format("truetype")',
+        ),
+      );
+      expect(ipaHtml, contains('font-family: "IPAexGothic", sans-serif;'));
+      expect(ipaHtml, contains('document.fonts.load(\'8.0 "IPAexGothic"\''));
+      expect(ipaHtml, isNot(contains('LXGWNeoXiHei')));
+    });
+  });
 }
