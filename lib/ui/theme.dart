@@ -25,13 +25,20 @@ class LyricsBookTheme {
   static const Color darkOutline = Color(0xFF2E2D2A);
   static const Color darkInk = Color(0xFFECE9E2);
 
-  static const String cjkFontFamily = 'LXGWNeoXiHei';
+  static const String defaultCjkFontFamily = 'LXGWNeoXiHei';
+  static const String ipaCjkFontFamily = 'IPAexGothic';
+  static const String cjkFontFamily = defaultCjkFontFamily;
 
-  static ThemeData light() => _build(Brightness.light);
+  static ThemeData light({String cjkFontFamily = defaultCjkFontFamily}) =>
+      _build(Brightness.light, cjkFontFamily: cjkFontFamily);
 
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData dark({String cjkFontFamily = defaultCjkFontFamily}) =>
+      _build(Brightness.dark, cjkFontFamily: cjkFontFamily);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(
+    Brightness brightness, {
+    required String cjkFontFamily,
+  }) {
     final isDark = brightness == Brightness.dark;
     final scheme =
         ColorScheme.fromSeed(
@@ -64,8 +71,9 @@ class LyricsBookTheme {
       brightness: brightness,
       colorScheme: scheme,
     );
+    final fallback = <String>[cjkFontFamily];
     final typography = base.textTheme.apply(
-      fontFamilyFallback: const <String>[cjkFontFamily],
+      fontFamilyFallback: fallback,
       bodyColor: scheme.onSurface,
       displayColor: scheme.onSurface,
     );
@@ -107,10 +115,15 @@ class LyricsBookTheme {
         indicatorColor: scheme.surfaceContainerHigh,
         selectedIconTheme: IconThemeData(color: scheme.onSurface),
         unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
-        selectedLabelTextStyle: TextStyle(color: scheme.onSurface, fontSize: 12),
+        selectedLabelTextStyle: TextStyle(
+          color: scheme.onSurface,
+          fontSize: 12,
+          fontFamilyFallback: fallback,
+        ),
         unselectedLabelTextStyle: TextStyle(
           color: scheme.onSurfaceVariant,
           fontSize: 12,
+          fontFamilyFallback: fallback,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -119,7 +132,11 @@ class LyricsBookTheme {
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.surfaceContainerHigh,
         labelTextStyle: WidgetStatePropertyAll<TextStyle>(
-          TextStyle(color: scheme.onSurface, fontSize: 12),
+          TextStyle(
+            color: scheme.onSurface,
+            fontSize: 12,
+            fontFamilyFallback: fallback,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

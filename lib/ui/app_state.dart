@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../core/app_info.dart';
 import '../core/book/book_layout_options.dart';
 import '../core/book/page_estimator.dart';
 import '../core/export/book_exporter.dart';
@@ -113,6 +114,7 @@ class AppState extends ChangeNotifier {
 
   // ---- 排版 ----
   BookLayoutOptions _layout = const BookLayoutOptions();
+  bool _useOriginalIpaFont = false;
 
   // ---- 装订 ----
   bool _impositionEnabled = true;
@@ -165,6 +167,19 @@ class AppState extends ChangeNotifier {
   int get skippedCount => _records.where((r) => !r.entry.isIncluded).length;
 
   BookLayoutOptions get layout => _layout;
+
+  /// 是否使用原始授权字体 IPAexGothic（默认 false，使用霞鹜新晰黑 LXGWNeoXiHei）。
+  bool get useOriginalIpaFont => _useOriginalIpaFont;
+
+  /// 当前全局生效的字体族名称（UI CJK 回退、纸张预览、HTML/PDF 导出统一使用）。
+  String get activeFontFamily => _useOriginalIpaFont
+      ? AppInfo.originalIpaFontFamily
+      : AppInfo.defaultFontFamily;
+
+  /// 当前全局生效的本地字体资产路径。
+  String get activeFontAssetPath => _useOriginalIpaFont
+      ? AppInfo.originalIpaFontAsset
+      : AppInfo.defaultFontAsset;
 
   bool get impositionEnabled => _impositionEnabled;
 
@@ -317,6 +332,10 @@ class AppState extends ChangeNotifier {
       if (browser != null && browser.trim().isNotEmpty) {
         _customBrowserPath = browser.trim();
       }
+      final useIpa =
+          await _preferences.getBool(PrefKeys.useOriginalIpaFont) ?? false;
+      _useOriginalIpaFont = useIpa;
+      _layout = _layout.withOriginalIpaFont(useIpa);
       final completed =
           await _preferences.getBool(PrefKeys.onboardingCompleted) ?? false;
       _onboardingCompleted = completed;
@@ -585,7 +604,27 @@ class AppState extends ChangeNotifier {
 
   void updateLayout(BookLayoutOptions next) {
     _layout = next;
+    _useOriginalIpaFont = next.fontFamily == AppInfo.originalIpaFontFamily;
     notifyListeners();
+  }
+
+  /// 切换排版与界面 CJK 字体：false 为霞鹜新晰黑（默认），true 为原始 IPAexGothic。
+  void setUseOriginalIpaFont(bool value) {
+    final targetFamily = value
+        ? AppInfo.originalIpaFontFamily
+        : AppInfo.defaultFontFamily;
+    final targetAsset = value
+        ? AppInfo.originalIpaFontAsset
+        : AppInfo.defaultFontAsset;
+    if (_useOriginalIpaFont == value &&
+        _layout.fontFamily == targetFamily &&
+        _layout.fontAssetPath == targetAsset) {
+      return;
+    }
+    _useOriginalIpaFont = value;
+    _layout = _layout.withOriginalIpaFont(value);
+    notifyListeners();
+    unawaited(_preferences.setBool(PrefKeys.useOriginalIpaFont, value));
   }
 
   void setPaperSize({required double widthMm, required double heightMm}) {

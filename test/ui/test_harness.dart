@@ -26,12 +26,16 @@ import '../support/minimal_pdf.dart';
 
 /// 加载真实字体，避免测试里的方块字体把文本宽度放大导致假溢出。
 Future<void> loadAppFonts() async {
-  try {
-    final loader = FontLoader('LXGWNeoXiHei')
-      ..addFont(rootBundle.load('assets/fonts/LXGWNeoXiHei.ttf'));
-    await loader.load();
-  } on Object {
-    // 字体不可用时退回测试默认字体
+  for (final entry in const <(String, String)>[
+    ('LXGWNeoXiHei', 'assets/fonts/LXGWNeoXiHei.ttf'),
+    ('IPAexGothic', 'assets/fonts/ipaexg.ttf'),
+  ]) {
+    try {
+      final loader = FontLoader(entry.$1)..addFont(rootBundle.load(entry.$2));
+      await loader.load();
+    } on Object {
+      // 字体不可用时退回测试默认字体
+    }
   }
 }
 

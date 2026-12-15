@@ -4,9 +4,11 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/app_licenses.dart';
 import 'ui/services/app_preferences.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  AppLicenses.ensureRegistered();
   runApp(LyricsBookApp(preferences: SharedPreferencesStore()));
 }

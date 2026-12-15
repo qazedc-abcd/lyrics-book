@@ -187,6 +187,37 @@ void main() {
       expect(impose, contains('imposePdfBase64'));
       final pdfLib = await dir.load('assets/js/pdf-lib.min.js');
       expect(pdfLib, isNotNull);
+
+      final ipaFont = await dir.load('assets/fonts/ipaexg.ttf');
+      expect(ipaFont, isNotNull);
+      expect(ipaFont!.length, greaterThan(1000000));
+      // TrueType SFNT 头 0x00010000
+      expect(ipaFont.sublist(0, 4), <int>[0x00, 0x01, 0x00, 0x00]);
+    });
+
+    test('LocalBookServer 可托管原始授权字体 /assets/fonts/ipaexg.ttf', () async {
+      final ipaBundle = MemoryAssetBundle(<String, List<int>>{
+        'assets/fonts/ipaexg.ttf': <int>[0x00, 0x01, 0x00, 0x00, 0x12, 0x34],
+      });
+      final ipaServer = LocalBookServer(bundle: ipaBundle, html: html);
+      await ipaServer.start();
+      try {
+        final client = HttpClient();
+        try {
+          final req = await client.getUrl(
+            Uri.parse('${ipaServer.baseUrl}/assets/fonts/ipaexg.ttf'),
+          );
+          final resp = await req.close();
+          final bytes = await resp.expand((chunk) => chunk).toList();
+          expect(resp.statusCode, HttpStatus.ok);
+          expect(resp.headers.contentType?.mimeType, 'font/ttf');
+          expect(bytes, <int>[0x00, 0x01, 0x00, 0x00, 0x12, 0x34]);
+        } finally {
+          client.close(force: true);
+        }
+      } finally {
+        await ipaServer.stop();
+      }
     });
 
     test('CompositeAssetBundle 按顺序回退', () async {

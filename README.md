@@ -1,14 +1,16 @@
-# 歌词本生成器（Lyrics Book）
-
-<p align="left">
-  <img src="assets/icon/app_icon_256.png" width="72" height="72" alt="歌词本生成器图标" />
+<p align="center">
+  <img src="photos/logo.jpg" width="144" height="144" alt="歌词本生成器 Logo" />
 </p>
 
-![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%207.0%2B-38C172)
-![Flutter](https://img.shields.io/badge/Flutter-3.41.5-2F80ED?logo=flutter&logoColor=white)
-[![License](https://img.shields.io/badge/License-GPL--3.0--only-7E57C2)](COPYING)
-![UI](https://img.shields.io/badge/UI-Material%203-00897B)
-[![Version](https://img.shields.io/badge/Version-1.0.0-E07A2F)](https://github.com/qazedc-abcd/lyrics-book/releases)
+<h1 align="center">歌词本生成器（Lyrics Book）</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Android%207.0%2B-38C172" alt="Platform" />
+  <img src="https://img.shields.io/badge/Flutter-3.41.5-2F80ED?logo=flutter&logoColor=white" alt="Flutter" />
+  <a href="COPYING"><img src="https://img.shields.io/badge/License-GPL--3.0--only-7E57C2" alt="License" /></a>
+  <img src="https://img.shields.io/badge/UI-Material%203-00897B" alt="UI" />
+  <a href="https://github.com/qazedc-abcd/lyrics-book/releases"><img src="https://img.shields.io/badge/Version-1.0.0-E07A2F" alt="Version" /></a>
+</p>
 
 网购歌词本太多歌曲不喜欢怎么办？自己~~纯度太高~~听的歌与他人不太一样怎么办？欢迎使用歌词本生成器，自定义生成自己想要的歌词本吧！
 
@@ -143,5 +145,6 @@ Copyright © 2025–2026 qazedc-abcd <96916669+qazedc-abcd@users.noreply.github.
 
 > [!NOTE]
 >
-> - 内置的霞鹜新晰黑字体（`assets/fonts/LXGWNeoXiHei.ttf`）版权归原作者所有，按其上游仓库 <https://github.com/lxgw/LxgwNeoXiHei> 声明的 **IPA Font License 1.0** 分发，不适用本项目的 GPL-3.0 条款；再分发时请保留字体自带的许可信息。
-> - `assets/js/` 目录内置的第三方前端库（`paged.polyfill.js`、`pdf-lib.min.js`、`pako.min.js`）均按各自上游的 **MIT License** 分发。
+> - 内置的霞鹜新晰黑字体（`assets/fonts/LXGWNeoXiHei.ttf`）系基于日本 IPA 发布的 `IPAexGothic` 衍生的开源字体，版权归各自原作者所有，按上游仓库 <https://github.com/lxgw/LxgwNeoXiHei> 声明的 **[IPA Font License Agreement v1.0](https://moji.or.jp/ipafont/license/)**（本地协议全文见 [IPA_Font_License_Agreement_v1.0.txt](assets/fonts/IPA_Font_License_Agreement_v1.0.txt)，官方字体获取页：<https://moji.or.jp/ipafont/ipafontdownload/>）分发，不适用本项目的 GPL-3.0 条款。
+> - 为完整落实 IPA Font License v1.0 第 3 条关于派生字体替换机制的合规要求，应用已随包内置官方原版 `IPAexGothic` 字体（`assets/fonts/ipaexg.ttf`），在应用内 **「关于软件 → 字体授权与切换」** 中支持一键恢复为原始 `IPAexGothic` 字体或切回霞鹜新晰黑（界面回退字体、实时预览与 PDF 导出同步生效）；再分发时请一并保留上述字体与许可文件。
+> - `assets/js/` 目录内置的第三方离线组件 `paged.polyfill.js`（MIT）、`pdf-lib.min.js`（MIT）与 `pako.min.js`（MIT / Zlib）均按各自上游许可协议分发，对应版权与协议全文保存在 `assets/licenses/` 目录中，也可在应用内「关于软件 → 开源软件许可」离线查阅。

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/imposition/imposition_options.dart';
 import '../../core/imposition/imposition_plan.dart';
+import '../theme.dart';
 import 'common.dart';
 
 /// 装订图例所需的数据快照（由 ImpositionPlan 或预估 N 生成）。
@@ -221,7 +222,8 @@ class _ModeOption extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     style: TextStyle(
-                      fontFamily: 'LXGWNeoXiHei',
+                      fontFamilyFallback:
+                          Theme.of(context).textTheme.bodyMedium?.fontFamilyFallback,
                       fontSize: 11,
                       height: 1.2,
                       color: selected ? colors.primary : colors.onSurface,
@@ -297,6 +299,10 @@ class BindingSheetPlacement extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final fallback = textTheme.bodyMedium?.fontFamilyFallback;
+    final fontFamily = (fallback != null && fallback.isNotEmpty)
+        ? fallback.first
+        : LyricsBookTheme.defaultCjkFontFamily;
     return Column(
       key: const ValueKey('binding-sheet-placement'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -324,7 +330,11 @@ class BindingSheetPlacement extends StatelessWidget {
                 width: width,
                 child: CustomPaint(
                   key: const ValueKey('binding-sheet-diagram'),
-                  painter: BindingSheetPainter(data: data, colors: scheme),
+                  painter: BindingSheetPainter(
+                    data: data,
+                    colors: scheme,
+                    fontFamily: fontFamily,
+                  ),
                 ),
               ),
             );
@@ -434,10 +444,15 @@ class BindingStructurePainter extends CustomPainter {
 
 /// 第 1 张纸正反面落位画笔：正反面槽位页码与翻面箭头。
 class BindingSheetPainter extends CustomPainter {
-  BindingSheetPainter({required this.data, required this.colors});
+  BindingSheetPainter({
+    required this.data,
+    required this.colors,
+    this.fontFamily = LyricsBookTheme.defaultCjkFontFamily,
+  });
 
   final BindingLegendData data;
   final ColorScheme colors;
+  final String fontFamily;
 
   static const double _padH = 6;
   static const double _gap = 34;
@@ -487,6 +502,7 @@ class BindingSheetPainter extends CustomPainter {
       fontSize: 10,
       color: ink,
       maxWidth: frontRect.width,
+      fontFamily: fontFamily,
     );
     _drawSheet(
       canvas,
@@ -499,6 +515,7 @@ class BindingSheetPainter extends CustomPainter {
       showFoldTick: data.mode != BindingMode.frenchFoldSingleSided,
       slotFill: colors.surfaceContainerLow,
       slotBorder: colors.outlineVariant,
+      fontFamily: fontFamily,
     );
 
     if (hasBack) {
@@ -515,6 +532,7 @@ class BindingSheetPainter extends CustomPainter {
         fontSize: 10,
         color: ink,
         maxWidth: backRect.width,
+        fontFamily: fontFamily,
       );
       _drawSheet(
         canvas,
@@ -527,6 +545,7 @@ class BindingSheetPainter extends CustomPainter {
         showFoldTick: data.mode != BindingMode.frenchFoldSingleSided,
         slotFill: colors.surfaceContainerLow,
         slotBorder: colors.outlineVariant,
+        fontFamily: fontFamily,
       );
 
       // 短边翻转 = 横向双向箭头；长边翻转 = 纵向双向箭头。
@@ -548,6 +567,7 @@ class BindingSheetPainter extends CustomPainter {
         Offset(center.dx, center.dy + 16),
         fontSize: 9,
         color: muted,
+        fontFamily: fontFamily,
       );
     } else {
       _paintDiagramText(
@@ -557,6 +577,7 @@ class BindingSheetPainter extends CustomPainter {
         fontSize: 9,
         color: muted,
         maxWidth: size.width - 12,
+        fontFamily: fontFamily,
       );
     }
   }
@@ -566,6 +587,7 @@ class BindingSheetPainter extends CustomPainter {
     final a = oldDelegate.data;
     final b = data;
     return oldDelegate.colors != colors ||
+        oldDelegate.fontFamily != fontFamily ||
         a.mode != b.mode ||
         a.flipMode != b.flipMode ||
         a.logicalPageCount != b.logicalPageCount ||
@@ -760,6 +782,7 @@ void _drawSheet(
   required bool showFoldTick,
   required Color slotFill,
   required Color slotBorder,
+  required String fontFamily,
 }) {
   _rect(canvas, rect, fill: paper, stroke: line);
   if (showFoldTick) {
@@ -811,6 +834,7 @@ void _drawSheet(
       color: page == null ? muted : ink,
       weight: FontWeight.w600,
       maxWidth: slot.width - 4,
+      fontFamily: fontFamily,
     );
     _paintDiagramText(
       canvas,
@@ -819,6 +843,7 @@ void _drawSheet(
       fontSize: 8,
       color: muted,
       maxWidth: slot.width - 2,
+      fontFamily: fontFamily,
     );
   }
 }
@@ -909,6 +934,7 @@ void _paintDiagramText(
   Offset anchor, {
   required double fontSize,
   required Color color,
+  String fontFamily = LyricsBookTheme.defaultCjkFontFamily,
   bool center = true,
   double? maxWidth,
   FontWeight weight = FontWeight.w400,
@@ -917,7 +943,7 @@ void _paintDiagramText(
     text: TextSpan(
       text: text,
       style: TextStyle(
-        fontFamily: 'LXGWNeoXiHei',
+        fontFamily: fontFamily,
         fontSize: fontSize,
         color: color,
         fontWeight: weight,

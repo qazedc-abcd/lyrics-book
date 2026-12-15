@@ -10,6 +10,7 @@ class PrefKeys {
   static const String onboardingCompleted = 'onboarding_completed';
   static const String themeMode = 'theme_mode';
   static const String customBrowserPath = 'custom_browser_path';
+  static const String useOriginalIpaFont = 'use_original_ipa_font';
 }
 
 /// 轻量偏好存储抽象（真实运行时用 shared_preferences，测试用内存实现）。
