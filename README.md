@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Flutter-3.41.5-2F80ED?logo=flutter&logoColor=white" alt="Flutter" />
   <a href="COPYING"><img src="https://img.shields.io/badge/License-GPL--3.0--only-7E57C2" alt="License" /></a>
   <img src="https://img.shields.io/badge/UI-Material%203-00897B" alt="UI" />
-  <a href="https://github.com/qazedc-abcd/lyrics-book/releases"><img src="https://img.shields.io/badge/Version-1.0.0-E07A2F" alt="Version" /></a>
+  <a href="https://github.com/qazedc-abcd/lyrics-book/releases"><img src="https://img.shields.io/badge/Version-1.0.1-E07A2F" alt="Version" /></a>
 </p>
 
 网购歌词本太多歌曲不喜欢怎么办？自己~~纯度太高~~听的歌与他人不太一样怎么办？欢迎使用歌词本生成器，自定义生成自己想要的歌词本吧！

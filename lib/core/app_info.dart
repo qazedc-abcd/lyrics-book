@@ -9,7 +9,7 @@ class AppInfo {
   static const String projectSlug = 'lyrics-book';
 
   /// 与 `pubspec.yaml` 中 `version: 1.0.0+1` 的语义化版本部分一致。
-  static const String version = '1.0.0';
+  static const String version = '1.0.1';
   static const String versionTag = 'v$version';
   static const String projectAndVersion = '$projectSlug · $versionTag';
   static const String tagline = '多语言歌词本排版与书籍装订拼版工具';
